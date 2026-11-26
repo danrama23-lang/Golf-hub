@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>window.HUB_STATIC=true</script>
+<meta name="robots" content="noindex">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dan's Golf Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* read-only public copy */
+.ro [data-act]:not([data-act=close]):not([data-act=detail]):not([data-act=mapfit]):not([data-act=mapworld]):not([data-act=mapzoom]):not([data-act=bagn]){display:none!important}
+.ro .card:has(#pc-c),.ro .card:has(#arccos),.ro div:has(>label[for=top-add]),.ro .syncmsg{display:none!important}
+/* VOICE: a personal money ledger for golf — calm, exact, quick to use one-handed.
+   IDEA: a scorecard: ruled rows, a green field header, totals in a pencil-box.
+   PICTURE: the two headline tiles (spent vs redeemed) with a fairway progress bar.
+   COLOUR and TYPE: fairway green ground on the header, white card stock, flag-red accent; Archivo.
+   LAYOUT: one 960px column; tabs sit in the header on every screen, scrolling sideways on phones. */
+.vt th,.vt .money{white-space:nowrap}
+.vpill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.v-renew{background:var(--green);color:#fff}.v-border{background:var(--sand);color:var(--ink)}.v-skip{background:var(--flag);color:#fff}.v-early{background:var(--green2);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;padding:4px 18px 8px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}.stat .k{font-size:13px;color:var(--mute)}.stat .v{font-size:24px;font-weight:800;line-height:1.2;white-space:nowrap}
+.fig{position:relative;height:220px;margin:4px 18px 8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .ax{stroke:var(--line)}.fig .ln{fill:none;stroke:var(--green);stroke-width:2.5}.fig .pt{fill:var(--green);stroke:var(--card);stroke-width:2}.fig text{fill:var(--mute);font-size:11px}
+.bands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.band{background:var(--bg);border-radius:10px;padding:8px;text-align:center;font-size:13px}.band b{display:block;font-size:17px;white-space:nowrap}.band.low{background:var(--green);color:#fff}.band.low .msub{color:#e3f0e7}
+@media(max-width:699px){.fig{margin-inline:12px}.stats{padding-inline:12px}.vt td,.vt th{padding-left:8px;padding-right:8px;font-size:13px}.vt td:first-child,.vt th:first-child{padding-left:12px}}
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0f1a14);--card:light-dark(#ffffff,#16241c);--ink:light-dark(#14231a,#e8efe9);
+--mute:light-dark(#5b6b60,#9db0a3);--line:light-dark(#dfe6df,#26392d);--green:#1f6b45;--green2:light-dark(#e3f0e7,#1c3427);
+--flag:#d6402b;--sand:light-dark(#f3ead3,#3a3423)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+header{background:var(--green);color:#fff;padding:22px max(4vw,16px) 64px}
+.wrap{max-width:960px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(30px,6vw,44px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.status{font-size:13px;opacity:.85}
+nav.tabs{display:flex;gap:4px;margin-top:14px}
+nav.tabs a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;font-size:15px;opacity:.8;min-height:44px;display:flex;align-items:center}
+nav.tabs a[aria-current=page]{background:rgba(255,255,255,.18);opacity:1}
+main{padding:0 max(4vw,16px) 40px;margin-top:-44px}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tile{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 0 var(--line),0 8px 24px rgba(0,0,0,.06)}
+.tile .lbl{font-size:14px;color:var(--mute);font-weight:500}
+.tile .num{font-size:clamp(28px,7vw,44px);font-weight:800;line-height:1.1;white-space:nowrap}
+.tile .sub{font-size:13px;color:var(--mute);margin-top:2px}
+.tile.red .num{color:var(--green)}
+.bar{height:8px;border-radius:99px;background:var(--green2);margin-top:12px;overflow:hidden}
+.bar{display:flex}
+.bar i{display:block;height:100%;background:var(--green);transition:width .4s}
+.bar b{display:block;height:100%;background:var(--green);opacity:.35;transition:width .4s}
+.acts{display:flex;gap:6px;margin-left:auto;flex:none}
+.tscroll{overflow-x:auto}
+tfoot td{font-weight:700;border-top:1px solid var(--line)}
+.who{background:none;border:1px dashed var(--mute);border-radius:99px;padding:0 10px;min-height:32px;color:var(--ink);font-size:13px}
+.slots{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.slot{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);margin:0;min-height:40px;cursor:pointer}
+.slot input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--green);padding:0}
+.slot input:disabled{cursor:default}
+a.mlink{color:inherit;text-decoration:none}a.mlink:hover{text-decoration:underline}
+#map path{vector-effect:non-scaling-stroke}#map .land.flat{stroke:none}
+#map .sea,#map .water{fill:light-dark(#d4e6ef,#16303d)}#map .land{fill:light-dark(#e6efe7,#1a2a20);stroke:light-dark(#c9d8cc,#2b3f32);stroke-width:.5}
+#map .state{fill:none;stroke:light-dark(#9fb3a5,#4a6152);stroke-width:1}#map .county{fill:none;stroke:light-dark(#c3cfc5,#33473a);stroke-width:.6;stroke-dasharray:3 3}
+#map .urban{fill:light-dark(#ece6d6,#2a3427);stroke:none}#map .park{fill:light-dark(#cfe5c6,#1f3a27);stroke:none}#map .river{fill:none;stroke:light-dark(#a9cadb,#2c5266);stroke-width:1}
+#map .road{fill:none;stroke:light-dark(#ffffff,#6b7d70);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#map .road.hw{stroke:light-dark(#e2b45c,#a8843f);stroke-width:2.4}
+#map text{pointer-events:none;paint-order:stroke;stroke:light-dark(#ffffff,#0f1a14);stroke-linejoin:round;font-family:Archivo,system-ui,sans-serif}#map .plabel{fill:light-dark(#4a5a50,#b9c9bd);font-weight:600}#map .clabel{fill:light-dark(#1f6b45,#8fd6ad);font-weight:700}
+#map[data-z="0"] .z1,#map[data-z="0"] .z2,#map[data-z="0"] .z3,#map[data-z="1"] .z2,#map[data-z="1"] .z3,#map[data-z="2"] .z3{display:none}
+#map .dot{fill:var(--green);stroke:var(--card);cursor:pointer}#map .dot:hover,#map .dot:focus{fill:var(--flag);outline:none}
+.maptip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.15);max-width:220px;z-index:3}
+.bagchart{display:flex;flex-direction:column;gap:6px}
+.brow{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;align-items:center;gap:8px;font-size:13px;position:relative;min-height:26px;border-radius:6px}
+.brow:hover,.brow:focus{background:var(--bg);outline:none}
+.brow:hover::after,.brow:focus::after{content:attr(data-tip);position:absolute;left:120px;top:-30px;background:var(--ink);color:var(--bg);font-size:12px;padding:4px 8px;border-radius:8px;white-space:nowrap;z-index:2;pointer-events:none}
+.bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.bt{position:relative;height:18px}.bt .rng{position:absolute;top:0;bottom:0;background:var(--green2);border-radius:4px}
+.bt .bar1{position:absolute;left:0;top:5px;height:8px;background:var(--green);border-radius:0 4px 4px 0}
+.bv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rank{flex:none;width:32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.toplist li{flex-wrap:wrap}
+@media(max-width:699px){.brow{grid-template-columns:86px minmax(0,1fr) 40px}.brow:hover::after,.brow:focus::after{left:0}}
+.list li.pl{flex-wrap:wrap}.list li.pl .grow{flex:1 1 55%}
+.card{background:var(--card);border-radius:16px;margin-top:16px;box-shadow:0 1px 0 var(--line);overflow:hidden}
+.card h2{font-size:18px;margin:0;padding:16px 18px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:8px 18px;border-bottom:1px solid var(--line)}
+td{padding:12px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.r{text-align:right}
+.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.linkbtn{background:none;border:0;padding:8px 0;min-height:44px;font-weight:600;color:var(--green);text-align:inherit}
+.linkbtn.plan{color:var(--ink);font-weight:500;text-decoration:underline dotted var(--mute);text-underline-offset:4px}
+.mcell{display:flex;align-items:center;gap:12px}
+.badge{flex:none;width:48px;height:48px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--card),0 0 0 3px var(--line);display:block}
+.badge img,.badge svg{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:699px){.badge{width:36px;height:36px}.mcell{gap:8px}}
+.mname{font-weight:600}.msub{font-size:13px;color:var(--mute)}
+.btn{background:var(--green);color:#fff;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.ghost{background:var(--green2);color:var(--ink)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:14px}
+.btn.danger{background:none;color:var(--flag);border:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+.list li .grow{flex:1}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--green2);white-space:nowrap}
+.pill.warn{background:var(--sand)}
+.pill.flag{background:var(--flag);color:#fff}
+.empty{padding:18px;color:var(--mute)}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);border-radius:99px;padding:8px 14px;background:var(--bg);min-height:40px}
+.chip[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px}
+.sheet h3{margin:0 0 4px;font-size:22px}
+.sheet .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.sub3{font-size:14px;color:var(--mute);margin:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:30}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;min-height:36px}
+.split{display:flex;gap:16px;padding:4px 18px 14px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.split b{color:var(--ink)}
+.star{background:none;border:0;font-size:22px;min-width:44px;min-height:44px;color:var(--mute)}
+.star[aria-pressed=true]{color:#e2a400}
+.view{display:none}.view.on{display:block}
+a.ext{color:var(--green);font-weight:600}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:20px}}
+@media(max-width:699px){
+ nav.tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;margin:12px calc(-1 * max(4vw,16px)) 0;padding:0 max(4vw,16px);scroll-padding-inline:16px}
+ nav.tabs::-webkit-scrollbar{display:none}
+ nav.tabs a{flex:none;font-size:14px;padding:8px 12px}
+ .toast{bottom:24px}
+ td,th{padding-left:12px;padding-right:12px}
+ .card h2{padding-left:12px;padding-right:12px}.list li{padding-left:12px;padding-right:12px}
+ table{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.bar i,.bar b{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="top"><h1>Dan's Golf Hub</h1><span class="status" id="status">Loading…</span></div>
+ <nav class="tabs" aria-label="Sections">
+  <a href="#home" data-v="home">Home</a><a href="#history" data-v="history">History</a>
+  <a href="#courses" data-v="courses">Courses</a><a href="#bag" data-v="bag">Bag</a><a href="#top" data-v="top">Top courses</a><a href="#prices" data-v="prices">Prices</a><a href="#reminders" data-v="reminders">Reminders</a>
+ </nav>
+</div></header>
+<main><div class="wrap">
+ <section class="view" id="v-home">
+  <div class="tiles">
+   <div class="tile"><div class="lbl">Spent on memberships</div><div class="num money" id="t-spent">$0</div><div class="sub" id="t-spent-sub"></div></div>
+   <div class="tile red"><div class="lbl">Redeemed (you + friends)</div><div class="row" style="gap:4px 12px;align-items:baseline"><div class="num money" id="t-red">$0</div><a class="ext" href="#scoreboard" style="font-size:14px;display:inline-flex;align-items:center;min-height:44px">Friend Benefit Leaderboard ›</a></div><div class="sub" id="t-red-sub"></div><div class="bar"><i id="t-bar" style="width:0"></i><b id="t-bar2" style="width:0"></b></div></div>
+  </div>
+  <div class="card">
+   <h2>Memberships <button class="btn small" data-act="log">+ Log a round</button></h2>
+   <div class="tscroll"><table><thead><tr><th rowspan="2">Membership</th><th rowspan="2">Plan / cost</th><th class="r" colspan="2" style="border-bottom:0;padding-bottom:0">Redeemed</th></tr><tr><th class="r">Me</th><th class="r">Friends</th></tr></thead><tbody id="m-body"></tbody><tfoot id="m-foot"></tfoot></table></div>
+   <div class="split" id="m-split"></div>
+  </div>
+  <div class="card">
+   <h2>Is it paying off?</h2>
+   <div class="tscroll"><table class="vt"><thead><tr><th>Membership</th><th class="r">Per round</th><th>Break-even</th><th>Renewal</th></tr></thead><tbody id="vc-body"></tbody></table></div>
+   <p class="sub3" style="padding:10px 18px 16px">Cost per round is the membership fee ÷ rounds you've played on it. Break-even projects your own benefit at its current pace through the membership year.</p>
+  </div>
+  <div class="card">
+   <h2>Planned rounds <button class="btn small ghost" data-act="plan">+ Plan a round</button></h2>
+   <ul class="list" id="p-list"></ul>
+   <div class="split" id="p-split"></div>
+  </div>
+ </section>
+ <section class="view" id="v-scoreboard">
+  <div class="card"><h2>Friend Benefit Leaderboard <a class="ext" href="#home" style="font-size:15px">‹ Home</a></h2>
+   <div class="tscroll"><table><thead><tr><th>Player</th><th class="r">Redeemed</th><th class="r">Planned</th><th class="r">Total</th></tr></thead><tbody id="s-body"></tbody></table></div>
+   <p class="sub3" style="padding:12px 18px 16px">Benefit is the public price minus what each player pays. Planned counts rounds you haven't played yet.</p></div>
+ </section>
+ <section class="view" id="v-mem"><div id="mem-page"></div></section>
+ <section class="view" id="v-history">
+  <div class="card"><h2>Where you've played <span class="row" style="gap:6px"><button class="btn small ghost" data-act="mapfit">My courses</button><button class="btn small ghost" data-act="mapworld">World</button></span></h2>
+   <p class="sub3" id="map-sum" style="padding:0 18px"></p>
+   <div id="map-wrap" style="position:relative;margin-top:8px"><svg id="map" role="img" aria-label="Map of the courses you've played" style="display:block;width:100%;height:auto;touch-action:none"></svg><div id="map-tip" class="maptip" hidden></div></div>
+   <div style="padding:10px 18px 0"><p class="sub3">Drag to pan, scroll or pinch to zoom, tap a dot for details.</p><div class="row" style="margin-top:8px"><button class="btn small" data-act="arccossync">Sync from Arccos</button></div><p class="sub3 syncmsg" style="margin-top:6px"></p>
+   <label for="map-q">Find a course</label><input id="map-q" placeholder="Course, city or state"></div>
+   <ul class="list" id="pc-list" style="margin-top:8px"></ul>
+   <p class="sub3" id="map-empty" style="padding:0 18px 16px"></p>
+  </div>
+  <div class="card"><h2>Scores <button class="btn small ghost" data-act="arccossync">Sync from Arccos</button></h2>
+   <p class="sub3 syncmsg" style="padding:0 18px"></p>
+   <div class="stats" id="sc-stats"></div>
+   <div class="fig" id="sc-fig"><svg id="sc-svg" role="img" aria-label="18-hole scores over time"></svg></div>
+   <p class="sub3" id="sc-note" style="padding:0 18px"></p>
+   <h3 style="font-size:16px;margin:14px 18px 0">Best at each course</h3><ul class="list" id="sc-best"></ul>
+   <h3 style="font-size:16px;margin:14px 18px 0">Recent rounds</h3><ul class="list" id="sc-recent"></ul>
+  </div>
+  <div class="card"><h2>Every round and perk <button class="btn small" data-act="log">+ Log</button></h2><ul class="list" id="h-list"></ul></div>
+ </section>
+ <section class="view" id="v-prices">
+  <div class="card"><h2>Check a price</h2>
+   <div style="padding:0 18px 16px"><p class="sub3">Every check is saved, with the nearby tee times, so you can see which days and times are cheapest.</p>
+    <div class="grid2"><div><label for="pc-c">Course</label><select id="pc-c"></select></div><div><label for="pc-d">Date</label><input id="pc-d" type="date"></div></div>
+    <div class="grid2"><div><label for="pc-t">Tee time</label><input id="pc-t" type="time" value="09:00"></div><div><label class="row" style="color:var(--ink);margin-top:38px"><input type="checkbox" id="pc-cart" style="width:auto;min-height:0"> Riding (include cart)</label></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="pcheck">Check price</button><span class="sub3" id="pc-msg"></span></div></div></div>
+  <div class="card"><h2>What it costs</h2><div class="tscroll"><table class="vt"><thead><tr><th>Course</th><th class="r">Latest</th><th class="r">Low–high</th><th class="r">Your rate</th><th class="r">Checks</th></tr></thead><tbody id="pr-body"></tbody></table></div>
+   <p class="sub3" style="padding:10px 18px 16px">Prices are green fees from the course booking site or GolfNow, whichever is cheaper. Your rate is your membership price for a weekday / weekend round.</p></div>
+  <div class="card"><h2>Cheapest times</h2><div id="pr-bands" style="padding:0 18px 16px"></div></div>
+  <div class="card"><h2>Every check</h2><ul class="list" id="pr-log"></ul></div>
+ </section>
+ <section class="view" id="v-courses">
+  <div class="card"><h2>Courses <button class="btn small ghost" data-act="addcourse">+ Add course</button></h2><ul class="list" id="c-list"></ul></div>
+  <div class="card"><h2>Arccos &amp; Titleist</h2>
+   <div style="padding:0 18px 16px">
+    <p class="sub3">Pull your rounds in through the Arccos connector. Courses and dates you've played get added here, and planned rounds you've played get flagged.</p>
+    <div class="row" style="margin-top:10px"><button class="btn small" data-act="arccossync">Sync from Arccos</button></div>
+    <p class="sub3" id="arccos-msg" style="margin-top:6px"></p>
+    <p class="sub3" style="margin-top:14px">Or import a CSV exported with the arccos-api tool:</p>
+    <label for="arccos">Arccos CSV</label><input type="file" id="arccos" accept=".csv,text/csv">
+    <p class="row" style="margin-top:12px"><a class="ext" href="https://www.arccosgolf.com/">Open Arccos</a> · <a class="ext" href="https://www.teamtitleist.com/">Open Team Titleist</a></p>
+   </div></div>
+ </section>
+ <section class="view" id="v-bag">
+  <div class="card"><h2>What's in the bag <button class="btn small ghost" data-act="bagrefresh">Refresh</button></h2>
+   <div style="padding:0 18px"><p class="sub3">Average each club over your last</p>
+    <div class="chips" id="bag-n" role="group" aria-label="Shots to average" style="margin-top:8px"><button class="chip" data-act="bagn" data-n="10">10 shots</button><button class="chip" data-act="bagn" data-n="20">20</button><button class="chip" data-act="bagn" data-n="50">50</button><button class="chip" data-act="bagn" data-n="100">100</button><button class="chip" data-act="bagn" data-n="all">All shots</button></div>
+    <p class="sub3" id="bag-msg" style="margin-top:8px"></p></div>
+   <div id="bag-chart" style="padding:8px 18px 4px"></div>
+   <p class="sub3" style="padding:0 18px"><span style="display:inline-block;width:14px;height:8px;background:var(--green);border-radius:0 4px 4px 0;vertical-align:middle"></span> Smart distance <span style="display:inline-block;width:14px;height:12px;background:var(--green2);border-radius:3px;vertical-align:middle;margin-left:10px"></span> Typical range</p>
+   <div class="tscroll" style="margin-top:8px"><table><thead><tr><th>Club</th><th class="r">Smart distance</th><th class="r">Typical range</th><th class="r">Longest</th></tr></thead><tbody id="bag-body"></tbody></table></div>
+   <p class="sub3" style="padding:10px 18px 16px">Smart distance is Arccos's average with outliers removed, in yards. <span id="bag-when"></span> Tap a club's name to rename it.</p></div>
+ </section>
+ <section class="view" id="v-top">
+  <div class="card"><h2>Top courses</h2>
+   <div style="padding:0 18px"><label for="top-add">Add a course you've played</label><div class="row"><input id="top-add" list="top-opts" placeholder="Start typing a course" style="flex:1"><button class="btn small" data-act="topadd">Add</button></div><datalist id="top-opts"></datalist><p class="sub3" id="top-msg" style="margin-top:6px"></p></div>
+   <ol class="list toplist" id="top-list" style="margin-top:6px"></ol></div>
+ </section>
+ <section class="view" id="v-reminders">
+  <div class="card"><h2>Deadlines</h2><ul class="list" id="r-list"></ul></div>
+ </section>
+</div></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"><span id="toast-t"></span><button id="toast-undo">Undo</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="geo-world.js"></script>
+<script src="geo-states.js"></script>
+<script>
+{
+const COURSES=[
+ {id:'del-monte',name:'Del Monte',area:'Monterey',pebble:1},{id:'the-hay',name:'The Hay (par 3)',area:'Pebble Beach',pebble:1},
+ {id:'spyglass',name:'Spyglass Hill',area:'Pebble Beach',pebble:1},{id:'poppy-hills',name:'Poppy Hills',area:'Pebble Beach',pebble:1},
+ {id:'poppy-ridge',name:'Poppy Ridge',area:'Livermore'},{id:'spring-valley',name:'Spring Valley',area:'Milpitas'},
+ {id:'sj-muni',name:'San Jose Muni',area:'San Jose'},{id:'los-lagos',name:'Los Lagos',area:'San Jose'}];
+const PRICES={
+ 'del-monte':{wd:null,we:114,tw:null,src:'GolfNow (cheapest, Sun Dec 6 2026)',checked:'2026-11-25'},
+ 'the-hay':{wd:null,we:null,tw:null,src:'',checked:null},
+ 'spyglass':{wd:null,we:null,tw:null,src:'',checked:null},
+ 'poppy-hills':{wd:350,we:375,tw:175,src:'Poppy Hills booking site',checked:'2026-11-25'},
+ 'poppy-ridge':{wd:null,we:195,tw:110,src:'Poppy Ridge booking site',checked:'2026-11-25'},
+ 'spring-valley':{wd:50,we:73,tw:42,src:'Spring Valley booking site public rate',checked:'2026-11-25'},
+ 'sj-muni':{wd:null,we:null,tw:null,src:'',checked:null},'los-lagos':{wd:null,we:null,tw:null,src:'',checked:null}};
+const RATES={dukes:{'del-monte':{wd:60,we:76,tw:47},spyglass:{wd:320,we:320,tw:92}},
+ ncga:{'poppy-hills':{wd:95,we:125,tw:60},'poppy-ridge':{wd:70,we:100,tw:75},spyglass:{wd:375,we:375,tw:375}}};
+RATES.sv=RATES.ncga;
+const GUEST={dukes:{'del-monte':{wd:75,we:91},spyglass:{wd:320,we:320}}};
+const MEM=[{id:'ncga',name:'NCGA',sub:'Nov 2, 2026 – Nov 1, 2027',img:''},{id:'dukes',name:"Duke's Club",sub:'Pebble Beach',img:'badge-pb.jpg'},{id:'sv',name:'Spring Valley',sub:'Club perks Jan 2 – Dec 22, 2027',img:'badge-sv.jpg'}];
+const SHIELD='<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" fill="#1f6b45"/><path d="M24 9l12 4v10c0 8-5.5 13.5-12 16-6.5-2.5-12-8-12-16V13z" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M22 17v15" stroke="#fff" stroke-width="2"/><path d="M22 17l7 3-7 3z" fill="#d6402b"/></svg>';
+const BUCKET={k:'bucket',name:'Medium bucket',fixed:12},MEAL={k:'meal',name:'Breakfast or lunch',fixed:16.95};
+const TIERS={
+ Bogey:{cost:110,later:120,perks:[{...BUCKET,qty:1}]},
+ Birdie:{cost:135,later:150,perks:[{k:'wd',name:'Weekday green fee',qty:1,course:'spring-valley',day:'wd'},{k:'pm',name:'Afternoon green fee',qty:1,course:'spring-valley',day:'tw'},{...BUCKET,qty:2},{...MEAL,qty:1}]},
+ Eagle:{cost:205,later:220,perks:[{k:'we',name:'Weekend green fee',qty:1,course:'spring-valley',day:'we'},{k:'wd',name:'Weekday green fee',qty:1,course:'spring-valley',day:'wd'},{k:'pm',name:'Afternoon green fee',qty:1,course:'spring-valley',day:'tw'},{k:'cart',name:'Half cart (shared)',qty:2,fixed:20},{...BUCKET,qty:3},{...MEAL,qty:1}]}};
+const PERKS={ncga:[{k:'duke-disc',name:"Duke's Club NCGA discount",qty:1,fixed:70}],
+ dukes:[{k:'welcome',name:'Del Monte round with cart',qty:2,course:'del-monte',note:'New-member round with cart for you and a guest'},{k:'grill',name:'Del Monte Grill Bucks',qty:1,fixed:30,note:'Good toward food at Del Monte'},{k:'hay',name:'Hay voucher',qty:4,course:'the-hay',note:'Bring your Hay voucher on the day · $320 value for all 4 · Not Fri or Sat after noon'},{k:'freq',name:'Free round after 5 paid',qty:1,course:'del-monte',note:'Earned after 5 paid rounds at Del Monte'}]};
+const DAY={wd:'Weekday',we:'Weekend',tw:'Twilight'};
+
+const PLANS0=()=>[
+ {id:'p-pr',m:'ncga',perk:'',course:'poppy-ridge',date:'',day:'wd',who:['Me','Greg','Brandon','TBD'],value:150,paid:90,guestPaid:105,note:'Guests at NCGA guest rate'},
+ {id:'p-dm',m:'dukes',perk:'welcome',course:'del-monte',date:'2027-01-01',day:'we',who:['Me','Haley'],value:76,paid:0,guestPaid:0,cart:true,cartFee:0,note:'Jan carts free'},
+ {id:'p-hay',m:'dukes',perk:'hay',course:'the-hay',date:'2027-01-02',day:'we',who:['Me','Haley'],value:80,paid:0,guestPaid:0,note:'Saturday: play before noon'}];
+const fresh=()=>({memberships:{ncga:{cost:85,plan:'eClub',bought:true},dukes:{cost:525,plan:'NCGA rate',activated:'',bought:false},sv:{tier:'Birdie',cost:135,bought:false}},rows:[],prices:{},courses:{},extra:[],friends:[],arccos:[],plans:PLANS0(),done:{},benefits:{},seed:3});
+let S=fresh(),ref=null,mode='loading',saving=Promise.resolve(),saveT=null,lastDeleted=null;
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n||0)).toLocaleString('en-US');
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date().toLocaleDateString('en-CA');
+const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'No date';
+const allCourses=()=>[...COURSES,...S.extra];
+const course=id=>allCourses().find(c=>c.id===id)||{id,name:id||'—'};
+const price=(c,d)=>{const p={...(PRICES[c]||{}),...(S.prices[c]||{})};return p[d]??p.wd??0};
+const perksFor=m=>m==='sv'?TIERS[S.memberships.sv.tier].perks:PERKS[m]||[];
+const perkVal=(p,d)=>p.fixed??price(p.course,p.day||d);
+const saved=r=>(+r.value||0)-(+r.paid||0);
+const used=(m,k)=>S.rows.filter(r=>r.m===m&&r.perk===k).length;
+const memCost=m=>+S.memberships[m].cost||0;
+const planned=(m,k,skip)=>S.plans.filter(r=>r.m===m&&r.perk===k&&r.id!==skip).reduce((a,r)=>a+r.who.length,0);
+const gPaid=r=>r.guestPaid??r.paid;
+const CART={'poppy-ridge':25},CARTPUB={'poppy-ridge':30},BOOK={'poppy-ridge':'https://foreupsoftware.com/index.php/booking/20938#/'};
+const valOf=r=>(+r.value||0)+(r.cart?+r.cartValue||0:0);
+const PRICEABLE={'poppy-ridge':'poppy-ridge','poppy-hills':'poppy-hills','del-monte':'del-monte','spring-valley':'spring-valley'};
+// Courses where your membership gets afternoon rates earlier than the public: value is the public price at your exact time, never snapped to a cheaper twilight slot.
+const NO_SNAP={'spring-valley':1};
+let curMem=null;
+const cnt=f=>S.rows.filter(f).length+S.plans.filter(f).length;
+const BENEFITS={
+ ncga:[{k:'rates',name:'Member rates at Poppy Hills and Poppy Ridge',note:'Poppy Ridge $70 weekday / $100 weekend · Poppy Hills $95 / $125',auto:()=>cnt(r=>r.m==='ncga'&&!r.perk&&/^poppy/.test(r.course))},
+  {k:'guests',name:"Bring guests at the member's guest rate",note:'Poppy Ridge $105 Mon–Thu, $135 Fri–Sun, $95 weekend twilight',auto:()=>S.plans.filter(r=>r.m==='ncga'&&r.who.some(w=>w!=='Me')).length+S.rows.filter(r=>r.m==='ncga'&&r.who!=='Me').length},
+  {k:'ghin',name:'Handicap Index (GHIN)'}],
+ dukes:[{k:'spy',name:'Spyglass Hill member rate',note:'$320 (regular $550) · guests $320 · twilight $92, bookable 30 days ahead',auto:()=>cnt(r=>r.m==='dukes'&&r.course==='spyglass')},
+  {k:'carts',name:'Free golf carts at Del Monte December–February',note:'$25 per person March–November',auto:()=>cnt(r=>r.m==='dukes'&&['12','01','02'].includes((r.date||'').slice(5,7)))},
+  {k:'fnb',name:'20% dining discount at Del Monte',note:'Be there and show your membership card'},
+  {k:'merch',name:'25% off regular-priced merchandise in the Del Monte Pro Shop'},
+  {k:'offers',name:'Exclusive Stay & Play packages and member specials at Pebble Beach Resorts courses'},
+  {k:'dm',name:'Member rates at Del Monte',note:'$60 Mon–Thu · $76 Fri–Sun and holidays (regular $150 / $175) · twilight $47 Mon–Thu, $54 Fri–Sun · book up to 30 days ahead',auto:()=>cnt(r=>r.m==='dukes'&&!r.perk&&r.course==='del-monte')},
+  {k:'dguests',name:'Up to 3 guests at the guest rate',note:'Del Monte $75 Mon–Thu, $91 Fri–Sun and holidays · Spyglass $320',auto:()=>S.plans.filter(r=>r.m==='dukes'&&!r.perk&&r.who.some(w=>w!=='Me')).length+S.rows.filter(r=>r.m==='dukes'&&!r.perk&&r.who!=='Me').length},
+  {k:'renew',name:'Renew early for 4 free Del Monte rounds',note:"Renew before your Duke's expires · $304 value"},
+  {k:'refer',name:'Refer a friend who joins: a free round with cart for you and a guest'},
+  {k:'priority',name:'Exclusive online booking with priority tee times'}],
+ sv:[{k:'early',name:'Afternoon and late-afternoon rates 30 minutes before the public',note:'Your benefit is the public price at your time minus the next step-down price',auto:()=>cnt(r=>r.m==='sv'&&!r.perk)},
+  {k:'ncga',name:'NCGA membership included through Dec 31, 2027',note:'No need to renew your NCGA eClub in November 2027'}]};
+const MEMNOTE={sv:'Free items are valid Jan 2 – Dec 22, 2027, with holiday blackouts.'};
+let mcpP=null;const getMcp=()=>mcpP||(mcpP=(window.claude&&claude.use?claude.use('mcp'):Promise.resolve(null)).catch(()=>null));
+const priceErr=e=>{const c=e&&e.code;
+ if(c==='server_not_connected')return 'Add the Tee Price connector in claude.ai Settings → Connectors.';
+ if(c==='needs_reauth')return 'Reconnect Tee Price in claude.ai Settings → Connectors.';
+ if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return 'Tee Price isn\'t allowed for this page yet. Tap Check price to allow it.';
+ if(c==='server_unavailable'||c==='rate_limited')return 'Price service didn\'t answer. Tap Check price to try again.';
+ if(c==='tool_error')return 'The booking site lookup failed.';
+ if(c==='not_granted'||c==='capability_disabled')return 'Auto pricing isn\'t available in this view.';
+ return 'Couldn\'t check the price.'};
+function connErr(e,srv){const c=e&&e.code;
+ if(c==='server_not_connected')return 'Add the '+srv+' connector in claude.ai Settings → Connectors.';
+ if(c==='needs_reauth')return 'Reconnect '+srv+' in claude.ai Settings → Connectors.';
+ if(c==='not_in_manifest'||c==='approval_required'||c==='consent_required')return srv+' isn\'t allowed for this page yet. Try again and allow it.';
+ if(c==='server_unavailable'||c==='rate_limited')return srv+' didn\'t answer. Try again in a moment.';
+ if(c==='tool_error')return /expired/i.test(String(e.message||''))?'Your Arccos login has expired. Ask Claude to renew it.':srv+' lookup failed.';
+ if(c==='not_granted'||c==='capability_disabled')return srv+' isn\'t available in this view.';
+ return 'Couldn\'t reach '+srv+'.'}
+function matchCourse(name,addNew){const raw=String(name||''),n=raw.toLowerCase().replace(/\b(gc|golf course|golf club|golf links)\b/g,' ').replace(/\s+/g,' ').trim();
+ let co=allCourses().find(x=>x.name.toLowerCase()===raw.toLowerCase()||n.includes(x.name.toLowerCase().split(' (')[0]));
+ if(!co&&addNew){co={id:'c-'+uid(),name:raw,area:''};S.extra.push(co)}return co}
+async function arccosSync(btn){const msg=(btn.closest('.card')&&btn.closest('.card').querySelector('.syncmsg,#arccos-msg'))||$('#arccos-msg');msg.textContent='Syncing from Arccos…';btn.disabled=true;
+ try{const mcp=await getMcp();if(!mcp){msg.textContent='Arccos sync isn\'t available in this view.';return}
+  const res=await mcp.callTool('Arccos','list_arccos_rounds',{limit:200},{cache:false});
+  const rs=(((res&&res.payload)||{}).rounds)||[];let n=0;
+  for(const r of rs){if(!r||!r.courseName||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)))continue;const co=matchCourse(r.courseName,true);
+   if(!S.arccos.some(a=>a.course===co.id&&a.date===String(r.date))){S.arccos.push({course:co.id,date:String(r.date),time:String(r.teeTime||''),score:+r.score||null,holes:+r.holes||null});n++}}
+  try{const cr=await mcp.callTool('Arccos','arccos_courses',{},{cache:false});const cs=(((cr&&cr.payload)||{}).courses)||[];
+   S.arcCourses=cs.filter(c=>c&&c.courseId).map(c=>({id:c.courseId,name:String(c.name||''),city:c.city?String(c.city):'',state:c.state?String(c.state):'',country:c.country?String(c.country):'',lat:c.lat==null?null:+c.lat,lng:c.lng==null?null:+c.lng,rounds:+c.roundsPlayed||0,holes:+c.holes||null,par:c.par!=null?String(c.par):''}));mapState=null}catch(e){}
+  S.arccosSynced=new Date().toISOString();msg.textContent='Synced '+rs.length+' rounds and '+S.arcCourses.length+' courses ('+n+' new rounds).';render();save()
+ }catch(e){msg.textContent=connErr(e,'Arccos')}finally{btn.disabled=false}}
+async function autoPrice(id){const r=S.plans.find(x=>x.id===id);if(!r||!PRICEABLE[r.course]||!r.date||!r.time)return;
+ r.priceStatus='checking';render();
+ const mcp=await getMcp();const cur0=S.plans.find(x=>x.id===id);
+ if(!mcp){if(cur0){delete cur0.priceStatus;cur0.priceNote='Auto pricing isn\'t available in this view.'}render();return}
+ try{const res=await mcp.callTool('Tee Price','get_tee_price',{course:PRICEABLE[r.course],date:r.date,time:r.time,cart:!!r.cart},{cache:false});
+  const p=(res&&res.payload)||{};const cur=S.plans.find(x=>x.id===id);if(!cur)return;delete cur.priceStatus;
+  if(!p.found||!p.closest){cur.priceNote=String(p.reason||'No tee times listed yet for that date.');render();save();return}
+  const tm=x=>{const[h,m]=String(x).split(':');return h*60+ +m},tg=tm(cur.time);let pick=p.closest;
+  if(cur.day==='tw'&&!NO_SNAP[cur.course]&&Array.isArray(p.nearby)&&p.nearby.length){const lo=Math.min(...p.nearby.map(t=>+t.greenFee||0));pick=p.nearby.filter(t=>(+t.greenFee||0)===lo).sort((a,b)=>Math.abs(tm(a.time)-tg)-Math.abs(tm(b.time)-tg))[0]||pick}
+  cur.value=+pick.greenFee||0;cur.cartValue=+pick.cartFee||0;
+  let early='';if(cur.course==='spring-valley'&&cur.m==='sv'&&!cur.perk&&Array.isArray(p.nearby)&&p.nearby.length){
+   const ms=p.nearby.slice().sort((a,b)=>Math.abs(tm(a.time)-tg-30)-Math.abs(tm(b.time)-tg-30))[0];
+   if(ms){cur.paid=Math.min(cur.value,+ms.greenFee||0);if(cur.guestPaid==null)cur.guestPaid=cur.value;
+    early=cur.paid<cur.value?' · you pay the '+fmtTime(String(ms.time))+' rate '+money(cur.paid)+' (30 min early)':' · no step-down within 30 min, so you pay the public rate'}}
+  const sn=String(pick.source||p.source||'booking site'),cmpTxt=Array.isArray(pick.compared)&&pick.compared.length>1?' (cheaper of '+pick.compared.map(c=>String(c.source)+' '+money(+c.price||0)).join(' and ')+')':'';
+  early=cmpTxt+early;
+  cur.priceSrc=(sn==='booking site'?String(p.course||'Course')+' booking site':sn)+': '+(p.representative?'same weekday '+fmtDate(String(p.priceDate))+', ':'')+fmtTime(String(pick.time))+' '+money(cur.value)+(pick.cartIncluded?' incl. cart':' + '+money(cur.cartValue)+' cart')+(String(pick.time)!==cur.time?' (closest'+(cur.day==='tw'?' twilight':'')+' time to '+fmtTime(cur.time)+')':'');
+  cur.priceSrc+=early;cur.priceChecked=today();logPrices(cur.course,p);delete cur.priceNote;render();save();toast('Price updated from the booking site',null)
+ }catch(e){const cur=S.plans.find(x=>x.id===id);if(cur){delete cur.priceStatus;cur.priceNote=priceErr(e)}render()}}
+const cost=(r,n)=>(n==='Me'?+r.paid||0:+gPaid(r)||0)+(r.cart?+r.cartFee||0:0);
+const planBen=r=>r.who.reduce((a,n)=>a+valOf(r)-cost(r,n),0);
+const planMine=r=>r.who.includes('Me')?valOf(r)-cost(r,'Me'):0;
+const fmtTime=t=>{if(!t)return'';const[h,m]=t.split(':');return((+h%12)||12)+':'+m+(+h<12?' am':' pm')};
+const gnLink=(c,date,time)=>{const st=S.courses[c]||{};return st.url||BOOK[c]||'https://www.google.com/search?q='+encodeURIComponent('GolfNow '+course(c).name+' tee times '+(date||'')+' '+(time?fmtTime(time):''))};
+const names=()=>[...new Set(['Me',...S.friends,...S.plans.flatMap(p=>p.who)])];
+const perkLeft=(m,p,skip)=>p.qty-used(m,p.k)-planned(m,p.k,skip);
+const isBought=m=>S.memberships[m].bought??(m==='ncga');
+
+const STATIC=!!window.HUB_STATIC;if(STATIC)document.documentElement.classList.add('ro');
+const RO_OK=new Set(['close','detail','mapfit','mapworld','mapzoom','bagn']);
+function status(t){$('#status').textContent=t}
+function save(){if(STATIC)return;
+ try{localStorage.setItem('golfhub',JSON.stringify(S))}catch(e){}
+ if(mode!=='cloud'){status(mode==='local'?'Saved on this device only':'');return}
+ status('Saving…');clearTimeout(saveT);
+ saveT=setTimeout(()=>{const body={v:1,data:JSON.parse(JSON.stringify(S))};
+  saving=saving.then(()=>ref.set(body)).then(()=>status('Saved')).catch(e=>status(e&&e.code==='invalid_argument'?'Read-only for you':'Not saved — try again'))},400);
+}
+function merge(d){const f=fresh();const o={...f,...d,memberships:{...f.memberships,...(d.memberships||{})}};
+ if(!Array.isArray(o.plans)||o.plans.some(p=>!Array.isArray(p.who)))o.plans=f.plans;o.done=o.done||{};o.benefits=o.benefits||{};o.top=o.top||[];o.clubNames=o.clubNames||{};o.arcCourses=o.arcCourses||[];o.bagCache=o.bagCache||{};o.priceLog=o.priceLog||[];
+ if((d.seed||0)<3){const dm=o.plans.find(p=>p.id==='p-dm');if(dm&&dm.cart==null){dm.cart=true;dm.cartFee=0}o.seed=3}
+ if((d.seed||0)<2){const pr=o.plans.find(p=>p.id==='p-pr');if(pr){pr.paid=90;pr.guestPaid=105;pr.value=150;pr.note=pr.note||'Guests at NCGA guest rate'}
+  o.plans.forEach(p=>{if(p.id==='p-dm'||p.id==='p-hay'){p.paid=0;p.guestPaid=0}});o.seed=Math.max(o.seed||0,2)}
+ return o}
+
+function renderHome(){
+ const spent=MEM.reduce((a,m)=>a+memCost(m.id),0);
+ const paidM=MEM.filter(m=>isBought(m.id)),planM=MEM.filter(m=>!isBought(m.id));
+ const red=S.rows.reduce((a,r)=>a+saved(r),0),pv=S.plans.reduce((a,r)=>a+planBen(r),0);
+ const mine=S.rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0);
+ $('#t-spent').textContent=money(paidM.reduce((a,m)=>a+memCost(m.id),0));
+ $('#t-spent-sub').textContent=paidM.map(m=>m.name+' '+money(memCost(m.id))).join(' · ')+(planM.length?(paidM.length?' · ':'')+'planned: '+planM.map(m=>m.name+' '+money(memCost(m.id))).join(', '):'');
+ $('#t-red').textContent=money(red);
+ const pm=S.plans.reduce((a,r)=>a+planMine(r),0),gap=spent-mine-pm;
+ $('#t-red-sub').textContent='Your benefit '+money(mine)+(pm?' (+'+money(pm)+' planned)':'')+' · '+(gap<=0&&spent?(pm?'would be ':'')+money(-gap)+' ahead':money(gap)+' to break even'+(pm?' after plans':''));
+ const w1=Math.min(100,spent?mine/spent*100:0);
+ $('#t-bar').style.width=w1+'%';$('#t-bar2').style.width=Math.min(100-w1,spent?pm/spent*100:0)+'%';
+ $('#m-body').innerHTML=MEM.map(m=>{const x=S.memberships[m.id];const rs=S.rows.filter(z=>z.m===m.id),rm=rs.filter(z=>z.who==='Me').reduce((a,z)=>a+saved(z),0),rf=rs.reduce((a,z)=>a+saved(z),0)-rm;
+  const plan=m.id==='sv'?x.tier:x.plan;
+  return `<tr><td><div class="mcell"><span class="badge">${m.img?`<img src="${m.img}" alt="">`:SHIELD}</span><div><a class="mname mlink" href="#m-${m.id}">${esc(m.name)} ›</a><div class="msub">${esc(m.sub)}${isBought(m.id)?'':' <span class="pill warn">Not bought yet</span>'}</div></div></div></td>
+  <td><button class="linkbtn plan" data-act="editmem" data-m="${m.id}">${esc(plan)} · <span class="money">${money(x.cost)}</span></button></td>
+  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rm)}</button></td>
+  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rf)} ›</button></td></tr>`}).join('');
+ const by={};S.rows.filter(r=>r.who!=='Me').forEach(r=>by[r.who]=(by[r.who]||0)+saved(r));
+ $('#m-foot').innerHTML=`<tr><td>Total</td><td></td><td class="r money">${money(mine)}</td><td class="r money">${money(red-mine)}</td></tr>`;
+ $('#m-split').innerHTML=Object.entries(by).map(([n,v])=>`<span>${esc(n)} <b class="money">${money(v)}</b></span>`).join('');
+}
+function rowLi(r,del){const p=perksFor(r.m).find(x=>x.k===r.perk);const mn=MEM.find(m=>m.id===r.m);
+ return `<li><div class="grow"><div class="mname">${esc(p?p.name:'Round')} · ${esc(course(r.course).name)}</div>
+ <div class="msub">${esc(fmtDate(r.date))} · ${esc(r.who)} · ${esc(mn?mn.name:'')}${r.paid?' · paid '+money(r.paid):''}</div></div>
+ <span class="money">${money(saved(r))}</span>${del?`<button class="btn small ghost" data-act="undo" data-id="${esc(r.id)}">Undo</button>`:''}</li>`}
+function planLi(r){const p=perksFor(r.m).find(x=>x.k===r.perk);const mn=MEM.find(m=>m.id===r.m)||{name:''};const n=r.who.length;
+ const ppl=r.who.map((w,i)=>w==='TBD'?`<button class="who" data-act="rename" data-id="${esc(r.id)}" data-i="${i}" aria-label="Name this player">TBD ✎</button>`:esc(w)).join(', ');
+ return `<li class="pl"><div class="grow"><div class="mname">${esc(p?p.name:'Round')} · ${esc(course(r.course).name)}${r.date&&S.arccos.some(a=>a.course===r.course&&a.date===r.date)?' <span class="pill flag">Arccos says you played this. Tap Played</span>':''}</div>
+ <div class="msub">${r.date?esc(fmtDate(r.date)):'<span class="pill warn">Pick a date</span>'}${r.time?' · '+esc(fmtTime(r.time)):' · <span class="pill warn">Add tee time</span>'} · ${esc(mn.name)}${r.cart?' · cart '+(+r.cartFee?money(r.cartFee)+'/rider':'included'):' · walking'}${r.note?' · '+esc(r.note):''}</div>
+ <div class="msub">${r.priceStatus==='checking'?'<span class="pill">Checking price…</span>':r.priceSrc?'Price: '+esc(r.priceSrc)+(r.priceChecked?' · checked '+esc(fmtDate(r.priceChecked)):''):'<span class="pill warn">Price not checked</span>'+(r.priceNote?' '+esc(r.priceNote):PRICEABLE[r.course]?(r.time?'':' Add a tee time to auto-price.'):' Not auto-priced yet. Ask Claude to “check golf prices”.')}${PRICEABLE[r.course]&&r.date&&r.time&&r.priceStatus!=='checking'?` · <button class="linkbtn" style="min-height:32px;padding:0" data-act="checkprice" data-id="${esc(r.id)}">Check price</button>`:''} · <a class="ext" href="${esc(gnLink(r.course,r.date,r.time))}">See tee times ↗</a></div>
+ <div class="msub">Players: ${ppl}</div>
+ ${isBought(r.m)?'':`<div class="msub"><span class="pill warn">Buy ${esc(mn.name)} first</span></div>`}</div>
+ <div class="r">${priceBlock(r)}</div>
+ <span class="acts"><button class="btn small" data-act="played" data-id="${esc(r.id)}">Played</button><button class="btn small ghost" data-act="editplan" data-id="${esc(r.id)}">Edit</button><button class="btn small danger" data-act="delplan" data-id="${esc(r.id)}" aria-label="Delete">✕</button></span></li>`}
+function priceBlock(r){const v=valOf(r),me=r.who.includes('Me'),g=r.who.filter(w=>w!=='Me').length,gp=cost(r,'guest'),rp=cost(r,'Me'),n=r.who.length;
+ if(gp===rp)return `<div class="money">${money(rp)} (${money(v-gp)} benefit)</div>${n>1?`<div class="msub money">× ${n} players = ${money(planBen(r))}</div>`:''}`;
+ return (me?`<div class="money">You ${money(rp)} (${money(v-rp)} benefit)</div>`:'')+(g?`<div class="msub money">Guests ${money(gp)} (${money(v-gp)} benefit)${g>1?' × '+g:''}</div>`:'')+(n>1?`<div class="msub money">Total ${money(planBen(r))} benefit</div>`:'')}
+function renderPlans(){const key=r=>r.m+'|'+r.perk+'|'+r.course,first={};
+ S.plans.forEach(r=>{const k=key(r),d=r.date||'9';if(!(k in first)||d<first[k])first[k]=d});
+ const ps=[...S.plans].sort((a,b)=>first[key(a)].localeCompare(first[key(b)])||key(a).localeCompare(key(b))||(a.date||'9').localeCompare(b.date||'9'));
+ $('#p-list').innerHTML=ps.length?ps.map(planLi).join(''):'<li class="empty">No rounds planned. Tap “Plan a round” to add one.</li>';
+ const pv=ps.reduce((a,r)=>a+planBen(r),0),red=S.rows.reduce((a,r)=>a+saved(r),0);
+ const myRed=S.rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0),myPl=ps.reduce((a,r)=>a+planMine(r),0);
+ $('#p-split').innerHTML=ps.length?`<span>Your planned benefit <b class="money">${money(myPl)}</b></span><span>Redeemed for Dan if all happen <b class="money">${money(myRed+myPl)}</b></span>`:''}
+function renderScore(){const t={};const add=(n,k,v)=>{if(n==='TBD')return;t[n]=t[n]||{r:0,red:0,pl:0,pr:0};t[n][k]+=v};
+ S.rows.forEach(r=>{add(r.who,'r',1);add(r.who,'red',saved(r))});
+ S.plans.forEach(p=>p.who.forEach(n=>{add(n,'pr',1);add(n,'pl',valOf(p)-cost(p,n))}));
+ const es=Object.entries(t).sort((a,b)=>(a[0]==='Me')-(b[0]==='Me')||(b[1].red+b[1].pl)-(a[1].red+a[1].pl));
+ $('#s-body').innerHTML=es.length?es.map(([n,x])=>`<tr><td><div class="mname">${n==='Me'?'You':esc(n)}</div><div class="msub">${x.r} played · ${x.pr} planned</div></td><td class="r money">${money(x.red)}</td><td class="r money">${money(x.pl)}</td><td class="r money"><b>${money(x.red+x.pl)}</b></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No friends on any rounds yet.</td></tr>'}
+function renderMem(){if(!curMem)return;const m=curMem,mn=MEM.find(x=>x.id===m),x=S.memberships[m];if(!mn)return;
+ const rows=S.rows.filter(r=>r.m===m),red=rows.reduce((a,r)=>a+saved(r),0),me=rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0);
+ const pls=S.plans.filter(r=>r.m===m),pv=pls.reduce((a,r)=>a+planBen(r),0),pm=pls.reduce((a,r)=>a+planMine(r),0),mc=memCost(m);
+ let used=0,tot=0;
+ const perkHtml=perksFor(m).map(p=>{const u=rows.filter(r=>r.perk===p.k);const pl=pls.filter(r=>r.perk===p.k).flatMap(r=>r.who.map(w=>({r,w})));
+  tot+=p.qty;used+=Math.min(u.length,p.qty);let s='';
+  for(let i=0;i<p.qty;i++){
+   if(i<u.length){const r=u[i];s+=`<label class="slot"><input type="checkbox" checked disabled aria-label="Used"><span>${esc(fmtDate(r.date))} · ${esc(r.who==='Me'?'You':r.who)} · ${money(saved(r))}</span></label>`}
+   else if(i-u.length<pl.length){const q=pl[i-u.length];s+=`<label class="slot"><input type="checkbox" data-act="played" data-id="${esc(q.r.id)}" aria-label="Mark played"><span><span class="pill">Planned</span> ${q.r.date?esc(fmtDate(q.r.date)):'No date'} · ${esc(q.w==='Me'?'You':q.w)}</span></label>`}
+   else s+=`<label class="slot"><input type="checkbox" data-act="redeem" data-m="${m}" data-p="${esc(p.k)}" aria-label="Log it"><span class="msub">Not used yet. Tick to log it</span></label>`}
+  return `<li><div class="grow"><div class="mname">${esc(p.name)} <span class="pill ${u.length>=p.qty?'':'warn'}">${Math.min(u.length,p.qty)}/${p.qty} used</span></div><div class="msub">Worth about ${money(perkVal(p,p.day||'wd'))} each${p.note?' · '+esc(p.note):''}</div><div class="slots">${s}</div></div></li>`}).join('');
+ const st=S.benefits[m]||{};let on=0;const ben=BENEFITS[m]||[];
+ const benHtml=ben.map(b=>{const n=b.auto?b.auto():0;const c=n>0||!!st[b.k];if(c)on++;
+  return `<li><label class="slot" style="align-items:flex-start;flex:1"><input type="checkbox" data-act="ben" data-m="${m}" data-k="${esc(b.k)}" ${c?'checked':''} ${n>0?'disabled':''} style="margin-top:2px"><span><span class="mname">${esc(b.name)}</span>${b.note?`<br><span class="msub">${esc(b.note)}</span>`:''}${n>0?`<br><span class="msub">Used on ${n} round${n>1?'s':''}</span>`:''}</span></label></li>`}).join('');
+ const w1=Math.min(100,mc?me/mc*100:0),w2=Math.min(100-w1,mc?pm/mc*100:0),gap=mc-me-pm;
+ $('#mem-page').innerHTML=`<div class="card"><h2>${esc(mn.name)} <a class="ext" href="#home" style="font-size:15px">‹ Home</a></h2>
+ <div style="padding:0 18px 16px"><div class="msub">${esc(mn.sub)} · ${esc(m==='sv'?x.tier:x.plan)} · ${money(mc)}${isBought(m)?'':' <span class="pill warn">Not bought yet</span>'}</div>
+ <div class="split" style="padding:10px 0 0"><span>Redeemed <b class="money">${money(red)}</b></span><span>You <b class="money">${money(me)}</b></span><span>Friends <b class="money">${money(red-me)}</b></span><span>Planned <b class="money">${money(pv)}</b></span></div>
+ <div class="bar"><i style="width:${w1}%"></i><b style="width:${w2}%"></b></div>
+ <p class="sub3" style="margin-top:8px">Your benefit ${money(me)}${pm?' (+'+money(pm)+' planned)':''} · ${gap<=0&&mc?money(-gap)+' ahead':money(gap)+' to break even'}</p>
+ <p class="sub3">Perks used ${used}/${tot} · Ongoing benefits in use ${on}/${ben.length}</p>
+ <div class="row" style="margin-top:10px"><button class="btn small" data-act="log" data-m="${m}">+ Log a round</button><button class="btn small ghost" data-act="planm" data-m="${m}">+ Plan a round</button><button class="btn small ghost" data-act="editmem" data-m="${m}">Edit plan / cost</button></div></div></div>
+ ${renewalCard(m)}
+ <div class="card"><h2>Perks to redeem</h2><ul class="list">${perkHtml||'<li class="empty">No count-based perks on this plan.</li>'}</ul></div>
+ <div class="card"><h2>Ongoing benefits</h2><ul class="list">${benHtml||'<li class="empty">None listed.</li>'}</ul></div>
+ ${MEMNOTE[m]?`<p class="sub3" style="padding:12px 4px">${esc(MEMNOTE[m])}</p>`:''}`}
+let mapState=null,rzT=null;
+let bagN=(()=>{try{return localStorage.getItem('bagN')||'all'}catch(e){return 'all'}})();
+const placeOf=c=>[c.city,c.state,c.country&&c.country!=='US'?c.country:''].filter(Boolean).join(', ');
+function playedCourses(){return (S.arcCourses||[]).filter(c=>c.lat!=null&&c.lng!=null&&isFinite(c.lat)&&isFinite(c.lng))}
+function renderPcList(){const el=document.getElementById('pc-list');if(!el)return;const q=(($('#map-q')||{}).value||'').toLowerCase();
+ const pcs=playedCourses().filter(c=>!q||[c.name,c.city,c.state,c.country].join(' ').toLowerCase().includes(q)).sort((a,b)=>(b.rounds-a.rounds)||a.name.localeCompare(b.name));
+ el.innerHTML=pcs.slice(0,200).map(c=>`<li><div class="grow"><div class="mname">${esc(c.name)}</div><div class="msub">${esc(placeOf(c))}${c.par?' · par '+esc(c.par):''}</div></div><span class="money">${c.rounds}×</span><button class="btn small ghost" data-act="mapzoom" data-id="${esc(c.id)}">Map</button></li>`).join('')}
+let DETAIL=null,detailP=null;
+const loadDetail=()=>detailP||(detailP=fetch('geo-detail.json').then(r=>r.ok?r.json():null).then(d=>{if(d){DETAIL=d;mapState=null;renderMap()}}).catch(()=>null));
+const zLevel=k=>k<20?0:k<70?1:k<220?2:3;
+function renderMap(){const svg=document.getElementById('map');if(!svg)return;const pcs=playedCourses();
+ const st=new Set(pcs.filter(c=>c.country==='US'&&c.state).map(c=>c.state)),co=new Set(pcs.map(c=>c.country).filter(Boolean));
+ $('#map-sum').textContent=pcs.length?`${pcs.length} courses · ${pcs.reduce((a,c)=>a+c.rounds,0)} rounds · ${st.size} states · ${co.size} ${co.size===1?'country':'countries'}`:'';
+ $('#map-empty').textContent=pcs.length?'':'Tap Sync from Arccos to put your courses on the map.';
+ renderPcList();
+ if(!window.d3||!window.topojson||!window.GEO_WORLD){$('#map-wrap').hidden=true;return}
+ if(!document.getElementById('v-history').classList.contains('on'))return;
+ if(!DETAIL)loadDetail();
+ const W=Math.max(320,svg.parentNode.clientWidth||600),H=Math.round(W*(W<600?0.9:0.58)),sig=pcs.length+'|'+W+'|'+(DETAIL?1:0);
+ if(mapState&&mapState.sig===sig)return;
+ const prevT=mapState?d3.zoomTransform(svg):null;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const proj=d3.geoNaturalEarth1().fitSize([W,H],{type:'Sphere'}),path=d3.geoPath(proj);
+ const s=d3.select(svg);s.selectAll('*').remove();const g=s.append('g');
+ const add=(cls,geo)=>g.append('path').attr('class',cls).attr('d',path(geo));
+ add('sea',{type:'Sphere'});
+ add('land',topojson.feature(GEO_WORLD,GEO_WORLD.objects.countries));
+ const D=DETAIL,o=n=>D&&D.objects['out_'+n]?topojson.feature(D,D.objects['out_'+n]):null,has=f=>f&&f.features&&f.features.length;
+ if(D){['land','islands'].forEach(n=>has(o(n))&&add('land flat',o(n)));
+  has(o('urban'))&&add('urban z1',o('urban'));has(o('parks'))&&add('park z1',o('parks'));
+  ['lakes','lakesna'].forEach(n=>has(o(n))&&add('water',o(n)));
+  ['rivers','riversna'].forEach(n=>has(o(n))&&add('river z1',o(n)));
+  has(o('counties'))&&add('county z2',o('counties'))}
+ if(window.GEO_STATES)add('state',topojson.mesh(GEO_STATES,GEO_STATES.objects.states,(a,b)=>a!==b));
+ if(D&&has(o('admin1')))add('state z1',o('admin1'));
+ if(D&&has(o('roads'))){const rf=o('roads').features.filter(f=>!/ferry/i.test(String(f.properties.type||'')));
+  const lvl=f=>/major/i.test(String(f.properties.type||''))?'hw z1':/secondary/i.test(String(f.properties.type||''))?'z2':'z3';
+  ['z3','z2','hw z1'].forEach(L=>{const fs=rf.filter(f=>lvl(f)===L);if(fs.length)add('road '+L,{type:'FeatureCollection',features:fs})})}
+ const lab=g.append('g');
+ if(D&&has(o('places')))lab.selectAll('text.plabel').data(o('places').features.filter(f=>f.geometry)).join('text')
+  .attr('class',f=>'plabel '+((+f.properties.scalerank||9)<=4?'z1':(+f.properties.scalerank||9)<=7?'z2':'z3'))
+  .attr('x',f=>proj(f.geometry.coordinates)[0]).attr('y',f=>proj(f.geometry.coordinates)[1]).attr('text-anchor','middle').text(f=>String(f.properties.name||''));
+ const tip=$('#map-tip'),rad=c=>Math.max(4,Math.min(10,3+Math.sqrt(c.rounds||1)*1.4));
+ const showTip=(ev,c)=>{const p=proj([c.lng,c.lat]),t=d3.zoomTransform(svg),f=svg.clientWidth/W;
+  tip.innerHTML=`<b>${esc(c.name)}</b><br>${esc(placeOf(c))}<br>${c.rounds} round${c.rounds===1?'':'s'}${c.par?' · par '+esc(c.par):''}`;tip.hidden=false;
+  tip.style.left=Math.max(0,Math.min(t.applyX(p[0])*f+12,svg.clientWidth-230))+'px';tip.style.top=Math.max(0,t.applyY(p[1])*f-10)+'px'};
+ const dots=g.append('g').selectAll('circle').data(pcs).join('circle').attr('class','dot').attr('tabindex',0)
+  .attr('cx',c=>proj([c.lng,c.lat])[0]).attr('cy',c=>proj([c.lng,c.lat])[1]).attr('r',rad)
+  .on('mouseenter focus click',showTip).on('mouseleave blur',()=>{tip.hidden=true});
+ dots.append('title').text(c=>c.name);
+ const cl=g.append('g').selectAll('text').data(pcs).join('text').attr('class','clabel z3')
+  .attr('x',c=>proj([c.lng,c.lat])[0]).attr('y',c=>proj([c.lng,c.lat])[1]).text(c=>c.name);
+ const onZoom=t=>{const k=t.k;g.attr('transform',t);svg.dataset.z=zLevel(k);
+  dots.attr('r',c=>rad(c)/k).attr('stroke-width',2/k);
+  lab.selectAll('text').attr('font-size',11/k).attr('dy',-4/k).attr('stroke-width',3/k);
+  cl.attr('font-size',12/k).attr('dx',c=>(rad(c)+4)/k).attr('dy',4/k).attr('stroke-width',3/k)};
+ const zoom=d3.zoom().scaleExtent([1,6000]).on('zoom',ev=>{onZoom(ev.transform);tip.hidden=true});
+ s.call(zoom);mapState={svg,zoom,proj,W,H,pcs,sig};
+ if(prevT&&prevT.k>1)s.call(zoom.transform,prevT);else fitMap(false)}
+function fitMap(anim){if(!mapState||!window.d3)return;const {svg,zoom,proj,W,H,pcs}=mapState;if(!pcs.length)return;
+ const ps=pcs.map(c=>proj([c.lng,c.lat])),x0=Math.min(...ps.map(p=>p[0])),x1=Math.max(...ps.map(p=>p[0])),y0=Math.min(...ps.map(p=>p[1])),y1=Math.max(...ps.map(p=>p[1]));
+ const k=Math.min(pcs.length>1?2500:900,(W-80)/Math.max(x1-x0,1),(H-80)/Math.max(y1-y0,1));
+ const t=d3.zoomIdentity.translate(W/2,H/2).scale(k).translate(-(x0+x1)/2,-(y0+y1)/2);
+ (anim?d3.select(svg).transition().duration(600):d3.select(svg)).call(zoom.transform,t)}
+function worldMap(){if(mapState&&window.d3)d3.select(mapState.svg).transition().duration(600).call(mapState.zoom.transform,d3.zoomIdentity)}
+function zoomTo(id){if(!mapState||!window.d3)return;const c=mapState.pcs.find(x=>String(x.id)===String(id));if(!c)return;const p=mapState.proj([c.lng,c.lat]);
+ d3.select(mapState.svg).transition().duration(600).call(mapState.zoom.transform,d3.zoomIdentity.translate(mapState.W/2,mapState.H/2).scale(1500).translate(-p[0],-p[1]));
+ document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'})}
+window.addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{mapState=null;renderMap()},250)});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='map-q')renderPcList()});
+// Dan's bag, by Arccos club code: names that Arccos gets wrong, and the order to show them in.
+const BAG_NAMES={16:'7 Wood',44:'50° Wedge',55:'54° Wedge',51:'58° Wedge'};
+const BAG_ORDER=[1,2,16,6,7,8,9,10,11,44,55,51];
+const bagRank=c=>{const i=BAG_ORDER.indexOf(+c.type);return i>=0?i:(+c.type===12||+c.type===15?99:50)};
+function clubName(c){const o=(S.clubNames||{})[c.clubId];if(o)return o;let n=BAG_NAMES[c.type]||String(c.name||'Club');
+ if(/vokey/i.test(String(c.model||''))&&!/wedge/i.test(n))n='Wedge';if(/^Club \d+$/.test(n)&&c.model)n=String(c.model);return n}
+async function loadBag(force){const n=bagN,cache=(S.bagCache||{})[n];renderBag();
+ if(cache&&!force&&Date.now()-Date.parse(cache.at)<6*3600e3)return;
+ $('#bag-msg').textContent='Loading from Arccos…';
+ try{const mcp=await getMcp();if(!mcp){$('#bag-msg').textContent='Arccos isn\'t available in this view.';return}
+  const res=await mcp.callTool('Arccos','arccos_bag',n==='all'?{}:{shots:+n},{cache:false});const p=(res&&res.payload)||{};
+  S.bagCache=S.bagCache||{};S.bagCache[n]={at:new Date().toISOString(),clubs:Array.isArray(p.clubs)?p.clubs:[]};$('#bag-msg').textContent='';renderBag();save()
+ }catch(e){$('#bag-msg').textContent=connErr(e,'Arccos')}}
+function renderBag(){const body=document.getElementById('bag-body');if(!body)return;const cache=(S.bagCache||{})[bagN];
+ document.querySelectorAll('#bag-n [data-n]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.n===bagN)));
+ $('#bag-when').textContent=cache?'Updated '+new Date(cache.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.':'';
+ const clubs=(cache?cache.clubs:[]).slice().sort((a,b)=>bagRank(a)-bagRank(b));
+ if(!clubs.length){body.innerHTML=`<tr><td colspan="4" class="empty">${cache?'No clubs came back from Arccos.':'Loading your bag from Arccos…'}</td></tr>`;$('#bag-chart').innerHTML='';return}
+ const num=x=>x==null||!isFinite(+x)?null:Math.round(+x);
+ body.innerHTML=clubs.map(c=>`<tr><td><button class="linkbtn plan" style="min-height:32px;padding:0" data-act="clubname" data-id="${esc(c.clubId)}">${esc(clubName(c))}</button><div class="msub">${esc([c.make,c.model].filter(Boolean).join(' '))}</div></td><td class="r money"><b>${num(c.smartDistance)!=null?num(c.smartDistance)+' yd':'—'}</b></td><td class="r money">${num(c.low)!=null&&num(c.high)!=null?num(c.low)+'–'+num(c.high):'—'}</td><td class="r money">${num(c.longest)!=null?num(c.longest):'—'}</td></tr>`).join('');
+ const ds=clubs.filter(c=>num(c.smartDistance)!=null),max=Math.max(1,...ds.map(c=>num(c.high)||num(c.smartDistance)||0)),sc=x=>Math.max(0,Math.min(100,x/max*100));
+ $('#bag-chart').innerHTML=`<div class="bagchart" role="img" aria-label="Smart distance by club, in yards">${ds.map(c=>{const sd=num(c.smartDistance),lo=num(c.low),hi=num(c.high);
+  return `<div class="brow" tabindex="0" data-tip="${esc(clubName(c))}: ${sd} yd${lo!=null&&hi!=null?' · typical '+lo+'–'+hi:''}${num(c.longest)!=null?' · longest '+num(c.longest):''}"><span class="bl">${esc(clubName(c))}</span><span class="bt">${lo!=null&&hi!=null?`<i class="rng" style="left:${sc(lo)}%;width:${Math.max(sc(hi)-sc(lo),.6)}%"></i>`:''}<i class="bar1" style="width:${sc(sd)}%"></i></span><span class="bv">${sd}</span></div>`}).join('')}</div>`}
+function clubForm(id){const cache=(S.bagCache||{})[bagN];const c=cache&&cache.clubs.find(x=>String(x.clubId)===String(id));if(!c)return;
+ open(`<h3>Rename club</h3><form id="cnf"><p class="sub3">${esc([c.make,c.model].filter(Boolean).join(' '))}</p><label for="cnn">Name</label><input id="cnn" value="${esc(clubName(c))}"><p class="sub3" style="margin-top:6px">Leave it empty to go back to the Arccos name.</p><div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></form>`);
+ $('#cnf').addEventListener('submit',e=>{e.preventDefault();const v=$('#cnn').value.trim();S.clubNames=S.clubNames||{};if(v)S.clubNames[c.clubId]=v;else delete S.clubNames[c.clubId];close();render();save()})}
+function topOptions(){const m=new Map();
+ (S.arcCourses||[]).forEach(c=>{if(c.name&&!m.has(c.name))m.set(c.name,{key:'a'+c.id,name:c.name,sub:placeOf(c),rounds:c.rounds})});
+ allCourses().forEach(c=>{if(!m.has(c.name)&&S.rows.some(r=>r.course===c.id))m.set(c.name,{key:'h'+c.id,name:c.name,sub:c.area||'',rounds:S.rows.filter(r=>r.course===c.id&&r.who==='Me').length})});
+ return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name))}
+function renderTop(){const el=document.getElementById('top-list');if(!el)return;const opts=topOptions(),T=S.top||[];
+ $('#top-opts').innerHTML=opts.map(o=>`<option value="${esc(o.name)}">`).join('');
+ el.innerHTML=T.length?T.map((t,i)=>{const o=opts.find(x=>x.key===t.key)||{};
+  return `<li><span class="rank">${i+1}</span><div class="grow"><div class="mname">${esc(t.name)}</div><div class="msub">${esc(o.sub||'')}${o.rounds?' · played '+o.rounds+'×':''}</div>${t.note?`<div class="msub">“${esc(t.note)}”</div>`:''}</div><span class="acts"><button class="btn small ghost" data-act="topup" data-i="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="btn small ghost" data-act="topdown" data-i="${i}" aria-label="Move down" ${i<T.length-1?'':'disabled'}>↓</button><button class="btn small ghost" data-act="topnote" data-i="${i}">Note</button><button class="btn small danger" data-act="topdel" data-i="${i}" aria-label="Remove">✕</button></span></li>`}).join(''):`<li class="empty">${opts.length?'No top courses yet. Add one above.':'Sync from Arccos (History or Courses tab) to pick from every course you\'ve played.'}</li>`}
+function topAdd(){const v=$('#top-add').value.trim().toLowerCase();const o=topOptions().find(x=>x.name.toLowerCase()===v);
+ if(!o){$('#top-msg').textContent='Pick a course you\'ve played from the list.';return}
+ S.top=S.top||[];if(S.top.some(t=>t.key===o.key)){$('#top-msg').textContent='That course is already on your list.';return}
+ S.top.push({key:o.key,name:o.name,note:''});$('#top-add').value='';$('#top-msg').textContent='';render();save()}
+function topNote(i){const t=(S.top||[])[i];if(!t)return;
+ open(`<h3>${esc(t.name)}</h3><form id="tnf"><label for="tnn">Why it's on your list</label><textarea id="tnn" rows="3">${esc(t.note||'')}</textarea><div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></form>`);
+ $('#tnf').addEventListener('submit',e=>{e.preventDefault();t.note=$('#tnn').value.trim();close();render();save()})}
+function renderHistory(){const rs=[...S.rows].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ $('#h-list').innerHTML=rs.length?rs.map(r=>rowLi(r,1)).join(''):'<li class="empty">Nothing logged yet. Tap “Log” after your next round.</li>'}
+function renderCourses(){
+ $('#c-list').innerHTML=allCourses().map(c=>{const st=S.courses[c.id]||{};
+  const mine=S.rows.filter(r=>r.course===c.id&&r.who==='Me').map(r=>r.date);
+  const ar=S.arccos.filter(a=>a.course===c.id).map(a=>a.date);
+  const dates=[...new Set([...mine,...ar].filter(Boolean))].sort();
+  const p={...(PRICES[c.id]||{}),...(S.prices[c.id]||{})};
+  const chk=p.checked?'checked '+fmtDate(p.checked):'<span class="pill warn">check price</span>';
+  return `<li><button class="star" data-act="fav" data-c="${esc(c.id)}" aria-pressed="${!!st.fav}" aria-label="Favorite">★</button>
+  <div class="grow"><div class="mname">${esc(c.name)} ${st.want?'<span class="pill">Want to play</span>':''}</div>
+  <div class="msub">${dates.length?'Played '+dates.length+'× · last '+esc(fmtDate(dates[dates.length-1])):'Not played yet'} · GolfNow ${p.wd!=null?money(p.wd)+'/'+money(p.we):'—'} · ${chk}</div>
+  ${st.notes?`<div class="msub">“${esc(st.notes)}”</div>`:''}</div>
+  <button class="btn small ghost" data-act="course" data-c="${esc(c.id)}">Edit</button></li>`}).join('');
+}
+function renderReminders(){
+ const t=new Date(today()+'T12:00');const act=S.memberships.dukes.activated;
+ const items=[{d:'2026-11-30',t:'Spring Valley early price ends',s:S.memberships.sv.tier+' '+money(TIERS[S.memberships.sv.tier].cost)+' → '+money(TIERS[S.memberships.sv.tier].later)+' after Dec 1'},
+  {d:'2026-12-31',t:"Call to buy Duke's at the NCGA rate ($525)",s:'Buy by phone and give them your NCGA number · Del Monte Golf Course 831-373-2700'},
+  {d:'2027-01-01',t:'Monterey Beach Hotel stay',s:'Use the 2 Del Monte rounds with cart and the $30 Grill Bucks — carts are free December–February'},
+  {d:'2027-11-01',t:'NCGA eClub membership ends',s:'Spring Valley’s included NCGA covers you through Dec 31, 2027 — no need to renew'},
+  {d:'2027-12-22',t:'Spring Valley free items expire',s:'Valid Jan 2 – Dec 22, 2027 (holiday blackouts)'}];
+ if(act){const e=new Date(act+'T12:00');e.setFullYear(e.getFullYear()+1);e.setDate(e.getDate()-14);
+  items.push({d:e.toLocaleDateString('en-CA'),t:"Renew Duke's early",s:'Renew before it expires for 4 free Del Monte rounds'})}
+ MEM.forEach(m=>{const {end}=period(m.id);if(!end||!isBought(m.id))return;const v=verdict(m.id);items.push({d:addDays(end,-30),t:'Renewal check: '+m.name,s:'Verdict so far: '+v.v+' · tap the membership on Home for the breakdown'})});
+ S.plans.filter(p=>p.date).forEach(p=>{const pk=perksFor(p.m).find(x=>x.k===p.perk);const mn=MEM.find(m=>m.id===p.m)||{name:''};
+  items.push({d:p.date,t:'Planned: '+(pk?pk.name:'Round')+' · '+course(p.course).name,s:p.who.join(', ')+(isBought(p.m)?'':' · buy '+mn.name+' first')})});
+ items.push({d:'',t:'Spyglass twilight',s:'Book 30 days out for the $92 member rate'},{d:'',t:'Hay vouchers',s:'Not valid Friday or Saturday after noon'});
+ items.sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));
+ $('#r-list').innerHTML=items.map(i=>{let pill='<span class="pill">Rule</span>';
+  if(i.d){const n=Math.round((new Date(i.d+'T12:00')-t)/864e5);pill=n<0?'<span class="pill">Done</span>':`<span class="pill ${n<=14?'flag':n<=45?'warn':''}">${n===0?'Today':n+' days'}</span>`}
+  return `<li><div class="grow"><div class="mname">${esc(i.t)}</div><div class="msub">${i.d?esc(fmtDate(i.d))+' · ':''}${esc(i.s)}</div></div>${pill}</li>`}).join('')+
+  (act?'':'<li class="empty">Add your Duke\'s activation date (tap its plan on Home) to get the renewal reminder.</li>');
+}
+// ---- Value check: cost per round, break-even pace, renewal verdict ----
+const ROUND_PERKS=new Set(['welcome','hay','freq','wd','pm','we']);
+const dayMs=864e5,dt=s=>new Date(s+'T12:00'),iso=d=>d.toLocaleDateString('en-CA'),addDays=(s,n)=>iso(new Date(dt(s).getTime()+n*dayMs));
+function period(m){
+ if(m==='ncga')return{start:'2026-11-02',end:'2027-11-01'};
+ if(m==='sv')return{start:'2027-01-02',end:'2027-12-22'};
+ const a=S.memberships.dukes.activated||S.rows.filter(r=>r.m==='dukes').map(r=>r.date).filter(Boolean).sort()[0];
+ if(!a)return{start:null,end:null};const e=dt(a);e.setFullYear(e.getFullYear()+1);return{start:a,end:addDays(iso(e),-1)}}
+const myRows=m=>S.rows.filter(r=>r.m===m&&r.who==='Me');
+const myRounds=m=>myRows(m).filter(r=>!r.perk||ROUND_PERKS.has(r.perk)).length;
+const myBen=m=>myRows(m).reduce((a,r)=>a+saved(r),0);
+const myPlan=m=>S.plans.filter(r=>r.m===m).reduce((a,r)=>a+planMine(r),0);
+function pace(m){const c=memCost(m),b=myBen(m),{start,end}=period(m),t=today();
+ if(!start)return{txt:'Add your activation date',b,c};
+ if(t<start)return{txt:'Starts '+fmtDate(start),b,c,future:true};
+ if(b>=c&&c)return{txt:'Paid off',b,c,done:true,proj:b};
+ const el=Math.max(1,Math.round((dt(t)-dt(start))/dayMs)+1),tot=Math.round((dt(end)-dt(start))/dayMs)+1,rate=b/el,proj=rate*tot;
+ if(!b)return{txt:'Log a round to start',b,c,el,tot,proj:0};
+ if(el<30&&myRounds(m)<3)return{txt:'Too early to project',b,c,el,tot,proj};
+ const be=addDays(start,Math.ceil(c/rate)-1);
+ return be<=end?{txt:'On pace for '+fmtDate(be),b,c,el,tot,proj,be}:{txt:'Behind: on pace for '+money(proj)+' of '+money(c),b,c,el,tot,proj}}
+function verdict(m){const p=pace(m),{end}=period(m);let cost=memCost(m),why='';
+ if(m==='ncga'&&isBought('sv'))return{v:'Skip',cls:'v-skip',why:'Spring Valley includes NCGA through Dec 31, 2027, so the eClub isn’t needed.',end,cost:0};
+ if(m==='dukes'){cost=Math.max(0,595-304);why='Renewing early costs $595 but returns 4 free Del Monte rounds ($304), so the real cost is about '+money(cost)+'. '}
+ const solid=(p.el||0)>=60||myRounds(m)>=3,exp=Math.max(solid?p.proj||0:0,p.b+myPlan(m));
+ if(p.future||(!p.b&&(p.el||0)<45))return{v:'Too early',cls:'v-early',why:why+'Not enough rounds logged yet to call it.',end,cost,exp};
+ const r=cost?exp/cost:1;
+ const v=r>=1?['Renew','v-renew']:r>=.75?['Borderline','v-border']:['Skip','v-skip'];
+ return{v:v[0],cls:v[1],why:why+'Expected value for you: '+money(exp)+' (logged '+money(p.b)+(myPlan(m)?', planned '+money(myPlan(m)):'')+(solid&&p.proj>p.b?', pace '+money(p.proj):'')+') vs '+money(cost)+'.',end,cost,exp}}
+function unusedPerks(m){return perksFor(m).map(p=>({p,left:Math.max(0,perkLeft(m,p))})).filter(x=>x.left>0)}
+function renderValue(){const el=document.getElementById('vc-body');if(!el)return;
+ el.innerHTML=MEM.map(m=>{const n=myRounds(m.id),c=memCost(m.id),p=pace(m.id),v=verdict(m.id);
+  return `<tr><td><a class="mname mlink" href="#m-${m.id}">${esc(m.name)}</a><div class="msub">${n} round${n===1?'':'s'} played</div></td>
+  <td class="r money">${n?money(c/n):'—'}</td><td>${esc(p.txt)}</td><td><span class="vpill ${v.cls}">${esc(v.v)}</span>${v.end?`<div class="msub">${esc(fmtDate(v.end))}</div>`:''}</td></tr>`}).join('')}
+function renewalCard(m){const v=verdict(m),p=pace(m),n=myRounds(m),u=unusedPerks(m),c=memCost(m);
+ const uv=u.reduce((a,x)=>a+x.left*perkVal(x.p,x.p.day||'wd'),0);
+ return `<div class="card"><h2>Renewal check <span class="vpill ${v.cls}">${esc(v.v)}</span></h2><div style="padding:0 18px 16px">
+ <p class="sub3">${v.end?'Membership year ends '+esc(fmtDate(v.end))+'. ':''}${esc(v.why)}</p>
+ <div class="split" style="padding:10px 0 0"><span>Rounds <b>${n}</b></span><span>Cost per round <b class="money">${n?money(c/n):'—'}</b></span><span>Break-even <b>${esc(p.txt)}</b></span></div>
+ ${u.length?`<p class="sub3" style="margin-top:8px">Still unused: ${u.map(x=>esc(x.left+'× '+x.p.name)).join(', ')} · about ${money(uv)} left on the table.</p>`:'<p class="sub3" style="margin-top:8px">Every free perk is used or planned.</p>'}</div></div>`}
+
+// ---- Scores from Arccos ----
+let scRo=null;
+function renderScores(){const st=document.getElementById('sc-stats');if(!st)return;
+ const rs=(S.arccos||[]).filter(a=>a.score&&a.date).sort((a,b)=>a.date.localeCompare(b.date));
+ const f18=rs.filter(a=>(a.holes||18)===18),last5=f18.slice(-5),avg=a=>a.length?Math.round(a.reduce((x,r)=>x+r.score,0)/a.length*10)/10:null;
+ const best=f18.length?Math.min(...f18.map(r=>r.score)):null,yr=today().slice(0,4),yrR=rs.filter(r=>r.date.startsWith(yr)).length;
+ st.innerHTML=[['18-hole rounds',f18.length],['Average, last 5',avg(last5)??'—'],['Average, all',avg(f18)??'—'],['Best 18',best??'—'],['Rounds in '+yr,yrR]].map(([k,v])=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
+ $('#sc-note').textContent=rs.length?'Scores come from your Arccos rounds. Arccos doesn’t share your Handicap Index; check it in the GHIN app.':'Tap Sync from Arccos to load your scores.';
+ const by={};rs.forEach(r=>{const k=r.course+'|'+(r.holes||18);(by[k]=by[k]||[]).push(r)});
+ $('#sc-best').innerHTML=Object.values(by).sort((a,b)=>b.length-a.length).slice(0,10).map(a=>{const b=a.reduce((x,r)=>r.score<x.score?r:x);return `<li><div class="grow"><div class="mname">${esc(course(b.course).name)}</div><div class="msub">${a.length} round${a.length>1?'s':''} · ${b.holes||18} holes · avg ${avg(a)}</div></div><span class="money"><b>${b.score}</b> · ${esc(fmtDate(b.date))}</span></li>`}).join('')||'<li class="empty">No scores yet.</li>';
+ $('#sc-recent').innerHTML=rs.slice(-10).reverse().map(r=>`<li><div class="grow"><div class="mname">${esc(course(r.course).name)}</div><div class="msub">${esc(fmtDate(r.date))}${r.time?' · '+esc(fmtTime(r.time)):''} · ${r.holes||18} holes</div></div><b class="money">${r.score}</b></li>`).join('')||'<li class="empty">No rounds yet.</li>';
+ const svg=$('#sc-svg'),draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  if(f18.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">${f18.length?'One 18-hole round so far':'No 18-hole rounds yet'}</text>`;return}
+  const L=34,R=12,T=12,B=26,ys=f18.map(r=>r.score),lo=Math.floor((Math.min(...ys)-3)/5)*5,hi=Math.ceil((Math.max(...ys)+3)/5)*5;
+  const t0=dt(f18[0].date).getTime(),t1=Math.max(t0+1,dt(f18[f18.length-1].date).getTime());
+  const x=d=>L+(dt(d).getTime()-t0)/(t1-t0)*(W-L-R),y=s=>T+(s-lo)/(hi-lo)*(H-T-B);
+  let g='';for(let v=lo;v<=hi;v+=5)g+=`<line class="ax" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const lbl=d=>dt(d).toLocaleDateString('en-US',W<520?{month:'short'}:{month:'short',year:'2-digit'});
+  g+=`<text x="${L}" y="${H-6}">${esc(lbl(f18[0].date))}</text><text x="${W-R}" y="${H-6}" text-anchor="end">${esc(lbl(f18[f18.length-1].date))}</text>`;
+  g+=`<path class="ln" d="${f18.map((r,i)=>(i?'L':'M')+x(r.date).toFixed(1)+','+y(r.score).toFixed(1)).join('')}"/>`;
+  g+=f18.map(r=>`<circle class="pt" r="4" cx="${x(r.date).toFixed(1)}" cy="${y(r.score).toFixed(1)}"><title>${esc(fmtDate(r.date)+' · '+course(r.course).name+' · '+r.score)}</title></circle>`).join('');
+  svg.innerHTML=g};
+ draw();if(!scRo){scRo=new ResizeObserver(draw);scRo.observe(svg)}else{scRo.disconnect();scRo=new ResizeObserver(draw);scRo.observe(svg)}}
+
+// ---- Price tracking ----
+const band=t=>{const h=+String(t||'0').split(':')[0];return h<11?'am':h<14?'mid':'late'};
+const BANDN={am:'Before 11',mid:'11–2',late:'After 2'};
+function logPrices(cid,p){S.priceLog=S.priceLog||[];const at=String(p.checkedAt||new Date().toISOString()).slice(0,10),d=String(p.priceDate||p.date||'');
+ const ts=(Array.isArray(p.nearby)&&p.nearby.length?p.nearby:[p.closest]).filter(Boolean);let n=0;
+ ts.forEach(t=>{const tm=String(t.time||'');if(!/^\d{1,2}:\d{2}$/.test(tm)||!isFinite(+t.greenFee))return;
+  if(S.priceLog.some(x=>x.c===cid&&x.d===d&&x.t===tm&&x.at===at))return;
+  S.priceLog.push({id:uid(),c:cid,d,t:tm,f:+t.greenFee,cf:+t.cartFee||0,ci:!!t.cartIncluded,src:String(t.source||p.source||''),at});n++});
+ if(S.priceLog.length>700)S.priceLog=S.priceLog.slice(-700);return n}
+function myRate(cid,day){for(const m of ['dukes','ncga']){const r=((RATES[m]||{})[cid]||{})[day];if(r!=null)return r}
+ if(cid==='spring-valley')return null;return null}
+async function priceCheck(){const c=$('#pc-c').value,d=$('#pc-d').value,t=$('#pc-t').value,cart=$('#pc-cart').checked,msg=$('#pc-msg');
+ if(!c||!d||!t){msg.textContent='Pick a course, date and time.';return}
+ msg.textContent='Checking…';
+ try{const mcp=await getMcp();if(!mcp){msg.textContent='Price checks aren’t available in this view.';return}
+  const res=await mcp.callTool('Tee Price','get_tee_price',{course:c,date:d,time:t,cart},{cache:false});const p=(res&&res.payload)||{};
+  if(!p.found||!p.closest){msg.textContent=String(p.reason||'No tee times listed for that date yet.');return}
+  const n=logPrices(c,p),k=p.closest;
+  msg.textContent=fmtTime(String(k.time))+' '+money(+k.greenFee)+(k.cartIncluded?' incl. cart':'')+' · '+String(k.source||'')+(p.representative?' (using '+fmtDate(String(p.priceDate))+', same weekday)':'')+' · saved '+n+' tee time'+(n===1?'':'s');
+  render();save()}catch(e){msg.textContent=priceErr(e)}}
+function renderPrices(){const body=document.getElementById('pr-body');if(!body)return;const L=S.priceLog||[];
+ const sel=$('#pc-c');if(!sel.options.length){sel.innerHTML=Object.keys(PRICEABLE).map(k=>`<option value="${esc(k)}">${esc(course(k).name)}</option>`).join('');
+  const s=new Date();s.setDate(s.getDate()+((6-s.getDay()+7)%7||7));$('#pc-d').value=iso(s)}
+ const cs=[...new Set(L.map(x=>x.c))];
+ body.innerHTML=cs.length?cs.map(c=>{const a=L.filter(x=>x.c===c),last=a.reduce((x,y)=>y.at>x.at||(y.at===x.at&&y.d>x.d)?y:x),fs=a.map(x=>x.f);
+  const wd=myRate(c,'wd'),we=myRate(c,'we');
+  return `<tr><td><div class="mname">${esc(course(c).name)}</div><div class="msub">${esc(fmtDate(last.d))} ${esc(fmtTime(last.t))}</div></td><td class="r money">${money(last.f)}</td><td class="r money">${money(Math.min(...fs))}–${money(Math.max(...fs))}</td><td class="r money">${wd!=null||we!=null?(wd!=null?money(wd):'—')+' / '+(we!=null?money(we):'—'):c==='spring-valley'?'Early twilight':'—'}</td><td class="r">${a.length}</td></tr>`}).join(''):'<tr><td colspan="5" class="empty">No checks yet. Check a price above, or plan a round with a tee time.</td></tr>';
+ $('#pr-bands').innerHTML=cs.length?cs.map(c=>{const a=L.filter(x=>x.c===c);let cells=[];
+  for(const dy of ['wd','we'])for(const b of ['am','mid','late']){const xs=a.filter(x=>dayFor(x.d,c,false)===dy&&band(x.t)===b);cells.push({dy,b,n:xs.length,avg:xs.length?xs.reduce((s,x)=>s+x.f,0)/xs.length:null})}
+  const lo=Math.min(...cells.filter(x=>x.avg!=null).map(x=>x.avg));
+  const grid=dy=>`<div class="msub" style="margin:8px 0 4px">${dy==='wd'?'Weekdays':course(c).pebble?'Fri–Sun':'Weekends'}</div><div class="bands">${cells.filter(x=>x.dy===dy).map(x=>`<div class="band ${x.avg!=null&&x.avg===lo?'low':''}"><span class="msub">${BANDN[x.b]}</span><b>${x.avg!=null?money(x.avg):'—'}</b><span class="msub">${x.n?x.n+' price'+(x.n>1?'s':''):'no data'}</span></div>`).join('')}</div>`;
+  const r=myRate(c,'we'),weAvg=a.filter(x=>dayFor(x.d,c,false)==='we');const wa=weAvg.length?weAvg.reduce((s,x)=>s+x.f,0)/weAvg.length:null;
+  return `<div style="margin-top:14px"><div class="mname">${esc(course(c).name)}</div>${grid('wd')}${grid('we')}${r!=null&&wa!=null?`<p class="sub3" style="margin-top:6px">Your weekend rate ${money(r)} vs ${money(wa)} average public price: ${wa>r?'you save '+money(wa-r):'the public price is cheaper by '+money(r-wa)}.</p>`:''}</div>`}).join(''):'<p class="sub3">Averages by time of day show up after a few checks.</p>';
+ $('#pr-log').innerHTML=L.length?L.slice().sort((a,b)=>b.at.localeCompare(a.at)||b.d.localeCompare(a.d)||a.t.localeCompare(b.t)).slice(0,60).map(x=>`<li><div class="grow"><div class="mname">${esc(course(x.c).name)} · ${esc(fmtDate(x.d))} ${esc(fmtTime(x.t))}</div><div class="msub">${esc(x.src)} · checked ${esc(fmtDate(x.at))}${x.ci?' · cart included':x.cf?' · cart '+money(x.cf):''}</div></div><span class="money">${money(x.f)}</span><button class="btn small danger" data-act="pdel" data-id="${esc(x.id)}" aria-label="Delete">✕</button></li>`).join('')+(L.length>60?`<li class="empty">Showing the latest 60 of ${L.length}.</li>`:''):'<li class="empty">No checks yet.</li>'}
+
+function render(){renderHome();renderValue();renderPlans();renderScore();renderMem();renderMap();renderScores();renderBag();renderTop();renderPrices();renderHistory();renderCourses();renderReminders()}
+
+function open(html){$('#sheet').innerHTML=html;$('#modal').classList.add('open');const f=$('#sheet').querySelector('input,select,button');f&&f.focus()}
+function close(){$('#modal').classList.remove('open')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function detail(m){const mn=MEM.find(x=>x.id===m);const rows=S.rows.filter(r=>r.m===m);
+ const perks=perksFor(m).map(p=>{const u=rows.filter(r=>r.perk===p.k);const pn=planned(m,p.k);const left=p.qty-u.length-pn;
+  return `<li><div class="grow"><div class="mname">${esc(p.name)} <span class="pill ${left?'':'warn'}">${u.length}/${p.qty} used${pn?' · '+pn+' planned':''}</span></div>
+  ${u.map(r=>`<div class="msub">${esc(fmtDate(r.date))} · ${esc(r.who)} · ${money(saved(r))}</div>`).join('')}
+  ${p.note?`<div class="msub">${esc(p.note)}</div>`:''}<div class="msub">Worth about ${money(perkVal(p,'wd'))} each</div></div>
+  ${left?`<button class="btn small" data-act="log" data-m="${m}" data-p="${p.k}">Redeem</button>`:''}</li>`}).join('');
+ const other=rows.filter(r=>!r.perk);const tot=rows.reduce((a,r)=>a+saved(r),0),me=rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0);
+ open(`<h3>${esc(mn.name)}</h3><p class="sub3">Redeemed ${money(tot)} · you ${money(me)} · friends ${money(tot-me)}</p>
+ <ul class="list" style="margin-top:12px">${perks||'<li class="empty">No free perks on this plan.</li>'}</ul>
+ <h3 style="font-size:17px;margin-top:16px">Discounted rounds</h3>
+ <ul class="list">${other.length?other.map(r=>rowLi(r,0)).join(''):'<li class="empty">None yet.</li>'}</ul>
+ <div class="foot"><button class="btn ghost" data-act="close">Close</button><button class="btn" data-act="log" data-m="${m}">Log a round</button></div>`)}
+
+function editMem(m){const x=S.memberships[m],mn=MEM.find(z=>z.id===m);
+ open(`<h3>${esc(mn.name)}</h3><form id="memf">
+ ${m==='sv'?`<label for="tier">Tier</label><select id="tier">${Object.keys(TIERS).map(t=>`<option ${t===x.tier?'selected':''}>${t}</option>`).join('')}</select>`:`<label for="plan">Plan</label><input id="plan" value="${esc(x.plan)}">`}
+ <label class="row" style="color:var(--ink)"><input type="checkbox" id="mb" style="width:auto;min-height:0" ${isBought(m)?'checked':''}> Bought already</label>
+ <label for="cost">Cost ($)</label><input id="cost" type="number" inputmode="decimal" step="1" value="${esc(x.cost)}">
+ ${m==='dukes'?`<label for="act">Activated on</label><input id="act" type="date" value="${esc(x.activated)}">`:''}
+ <div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></form>`);
+ const tier=$('#tier');tier&&tier.addEventListener('change',()=>{$('#cost').value=TIERS[tier.value].cost});
+ $('#memf').addEventListener('submit',e=>{e.preventDefault();if(tier)x.tier=tier.value;else x.plan=$('#plan').value.trim();
+  x.cost=+$('#cost').value||0;x.bought=$('#mb').checked;if(m==='dukes')x.activated=$('#act').value;close();render();save()})}
+
+function dayFor(date,c,tw){if(tw)return'tw';const d=new Date((date||today())+'T12:00').getDay();return(course(c).pebble?[0,5,6]:[0,6]).includes(d)?'we':'wd'}
+function logForm(m,pk,planId,asPlan){
+ const ed=planId?S.plans.find(r=>r.id===planId):null;if(ed){m=ed.m;pk=ed.perk;asPlan=true}
+ m=m||'dukes';const who=new Set(ed?ed.who:['Me']);
+ open(`<h3>${ed?'Edit planned round':asPlan?'Plan a round':'Log a round'}</h3><form id="logf">
+ <div class="grid2"><div><label for="lm">Membership</label><select id="lm">${MEM.map(x=>`<option value="${x.id}" ${x.id===m?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ <div><label for="lp">What</label><select id="lp"></select></div></div>
+ <div class="grid2"><div><label for="lc">Course</label><select id="lc">${allCourses().map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>
+ <div><label for="ld">Date</label><input id="ld" type="date" value="${ed?esc(ed.date):asPlan?'':today()}"></div></div>
+ <div class="grid2"><div><label for="lt">Tee time</label><input id="lt" type="time"></div>
+ <div><label for="lcf">Cart per rider ($)</label><input id="lcf" type="number" step="0.01" inputmode="decimal"></div></div>
+ <label class="row" style="color:var(--ink)"><input type="checkbox" id="lcart" style="width:auto;min-height:0"> Add cart</label>
+ <label for="lcv">Course's public cart price ($), added to the value when riding</label><input id="lcv" type="number" step="0.01" inputmode="decimal">
+ <p class="sub3" id="lgn" style="margin-top:6px"></p>
+ <label class="row" style="color:var(--ink)"><input type="checkbox" id="lpl" style="width:auto;min-height:0" ${asPlan?'checked':''}> Planned — not played yet</label>
+ <label class="row" style="color:var(--ink)"><input type="checkbox" id="ltw" style="width:auto;min-height:0"> Twilight / afternoon rate</label>
+ <div class="grid2"><div><label for="lv">GolfNow price at that time ($)</label><input id="lv" type="number" step="0.01" inputmode="decimal"></div>
+ <div><label for="lpd">You pay ($)</label><input id="lpd" type="number" step="0.01" inputmode="decimal"></div></div>
+ <label for="lgp">Guests pay each ($) — blank if same as you</label><input id="lgp" type="number" step="0.01" inputmode="decimal">
+ <p class="sub3" id="lsrc" style="margin-top:6px"></p>
+ <label>Who played</label><div class="chips" id="lwho"></div>
+ <div class="row" style="margin-top:8px"><input id="lnew" placeholder="Add a friend's name" style="flex:1"><button type="button" class="btn small ghost" id="ladd">Add</button></div>
+ <label for="ln">Note</label><input id="ln" placeholder="Optional">
+ <p class="sub3" id="lerr" style="color:var(--flag)"></p>
+ <div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></form>`);
+ const lm=$('#lm'),lp=$('#lp'),lc=$('#lc'),ld=$('#ld'),ltw=$('#ltw'),lv=$('#lv'),lpd=$('#lpd');
+ const chips=()=>{$('#lwho').innerHTML=[...new Set([...names(),...who])].map(n=>`<button type="button" class="chip" aria-pressed="${who.has(n)}" data-n="${esc(n)}">${esc(n)}</button>`).join('')};
+ const perks=()=>{lp.innerHTML='<option value="">Discounted / paid round</option>'+perksFor(lm.value).map(p=>{const l=perkLeft(lm.value,p,planId);return `<option value="${p.k}" ${l?'':'disabled'}>${esc(p.name)} (${l} left)</option>`}).join('')};
+ const fill=()=>{const p=perksFor(lm.value).find(x=>x.k===lp.value);if(p&&p.course)lc.value=p.course;if(p&&p.day)ltw.checked=p.day==='tw';
+  const d=p&&p.day&&p.day!=='tw'?p.day:dayFor(ld.value,lc.value,ltw.checked);
+  lv.value=p?perkVal(p,d):price(lc.value,d)||'';
+  const rate=((RATES[lm.value]||{})[lc.value]||{})[d];lpd.value=p?0:(rate??'');
+  const gr=((GUEST[lm.value]||{})[lc.value]||{})[d];$('#lgp').value=p?'':(gr??'');
+  const src={...(PRICES[lc.value]||{}),...(S.prices[lc.value]||{})};
+  $('#lsrc').innerHTML=p&&p.fixed!=null?'Fixed value from the membership':`${esc(DAY[d])} · value from ${esc(src.src||'your price')}${src.checked?'':' · <span class="pill warn">check price</span>'}`};
+ chips();perks();if(pk)lp.value=pk;fill();
+ const lt=$('#lt'),lcart=$('#lcart'),lcf=$('#lcf');
+ const cartDef=()=>{const p=perksFor(lm.value).find(x=>x.k===lp.value);if(p&&p.k==='welcome'){lcart.checked=true;lcf.value=0;$('#lcv').value=0}else{lcf.value=CART[lc.value]??'';$('#lcv').value=CARTPUB[lc.value]??''}};
+ const gn=()=>{$('#lgn').innerHTML=`<a class="ext" href="${esc(gnLink(lc.value,ld.value,lt.value))}">Check GolfNow for ${esc(course(lc.value).name)}${ld.value?' on '+esc(fmtDate(ld.value)):''}${lt.value?' at '+esc(fmtTime(lt.value)):''} ↗</a> then type that price below.`};
+ cartDef();
+ if(ed){lc.value=ed.course;ltw.checked=ed.day==='tw';lv.value=ed.value;lpd.value=ed.paid;$('#lgp').value=ed.guestPaid??'';$('#ln').value=ed.note||'';lt.value=ed.time||'';lcart.checked=!!ed.cart;lcf.value=ed.cartFee??'';$('#lcv').value=ed.cartValue??''}
+ gn();[lc,ld,lt].forEach(el=>el.addEventListener('change',gn));[lc,lp].forEach(el=>el.addEventListener('change',cartDef));
+ lt.addEventListener('change',()=>{const h=+(lt.value||'0').split(':')[0];if(lt.value&&h>=14&&!ltw.checked){ltw.checked=true;fill()}});
+ ld.addEventListener('change',()=>{if(ld.value>today())$('#lpl').checked=true});
+ lm.addEventListener('change',()=>{perks();fill()});[lp,lc,ld,ltw].forEach(el=>el.addEventListener('change',fill));
+ $('#lwho').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;const n=b.dataset.n;who.has(n)?who.delete(n):who.add(n);chips()});
+ $('#ladd').addEventListener('click',()=>{const n=$('#lnew').value.trim();if(!n||n==='Me')return;if(!S.friends.includes(n))S.friends.push(n);who.add(n);$('#lnew').value='';chips()});
+ $('#logf').addEventListener('submit',e=>{e.preventDefault();const k=lp.value,ppl=[...who];
+  if(!ppl.length){$('#lerr').textContent='Pick who played.';return}
+  if(k){const p=perksFor(lm.value).find(x=>x.k===k);const l=perkLeft(lm.value,p,planId);if(l<ppl.length){$('#lerr').textContent='Only '+l+' left of this perk'+(planned(lm.value,k,planId)?' (some are planned: tap Played on Home instead)':'')+'.';return}}
+  const pl=$('#lpl').checked;if(!pl&&!ld.value){$('#lerr').textContent='Add the date you played.';return}
+  const d=dayFor(ld.value,lc.value,ltw.checked);
+  if(ed)S.plans=S.plans.filter(r=>r.id!==planId);
+  const base={m:lm.value,perk:k,course:lc.value,date:ld.value,day:d,time:lt.value,cart:lcart.checked,cartFee:+lcf.value||0,cartValue:+$('#lcv').value||0,value:+lv.value||0,paid:+lpd.value||0,note:$('#ln').value.trim()};
+  const cf=base.cart?base.cartFee:0;
+  const gv=$('#lgp').value,gp=gv===''?null:+gv;
+  const same=ed&&ed.course===base.course&&ed.date===base.date&&(ed.time||'')===base.time&&+ed.value===base.value;
+  const pid=ed?ed.id:uid();if(pl)S.plans.push({id:pid,...base,who:ppl,...(gp!=null?{guestPaid:gp}:{}),...(same?{priceSrc:ed.priceSrc||'',priceChecked:ed.priceChecked||''}:{})});
+  else{if(ed)S.done[ed.id]=ed;ppl.forEach(n=>S.rows.push({id:uid(),...base,value:base.value+(base.cart?base.cartValue:0),who:n,paid:(n==='Me'||gp==null?base.paid:gp)+cf,...(ed?{planId:ed.id}:{})}))}
+  close();render();save();toast((pl?'Planned for ':'Logged ')+ppl.length+(ppl.length>1?' players':' player'),null);
+  if(pl&&!same)autoPrice(pid)})}
+
+function courseForm(id){const isNew=!id;const c=isNew?{id:'',name:''}:course(id);const st=S.courses[id]||{};const p={...(PRICES[id]||{}),...(S.prices[id]||{})};
+ const q=encodeURIComponent('GolfNow '+(c.name||'')+' tee times');const gn=st.url||'https://www.google.com/search?q='+q;
+ open(`<h3>${isNew?'Add a course':esc(c.name)}</h3><form id="cf">
+ ${isNew?'<label for="cn">Course name</label><input id="cn" required>':''}
+ <div class="grid2"><div><label for="cwd">GolfNow weekday ($)</label><input id="cwd" type="number" inputmode="decimal" value="${esc(p.wd??'')}"></div>
+ <div><label for="cwe">GolfNow weekend ($)</label><input id="cwe" type="number" inputmode="decimal" value="${esc(p.we??'')}"></div></div>
+ <label for="ctw">GolfNow twilight ($)</label><input id="ctw" type="number" inputmode="decimal" value="${esc(p.tw??'')}">
+ <p class="sub3" style="margin-top:6px">${p.checked?'Last checked '+esc(fmtDate(p.checked)):'Not checked yet'}${p.src?' · source: '+esc(p.src):''}</p>
+ ${isNew?'':`<p class="row" style="margin-top:8px"><a class="ext" href="${esc(gn)}">Check GolfNow ↗</a></p>`}
+ <label for="cu">Your GolfNow link for this course (optional)</label><input id="cu" type="url" placeholder="https://www.golfnow.com/…" value="${esc(st.url||'')}">
+ <label class="row" style="color:var(--ink)"><input type="checkbox" id="cwant" style="width:auto;min-height:0" ${st.want?'checked':''}> Want to play</label>
+ <label for="cnotes">Notes</label><textarea id="cnotes" rows="2">${esc(st.notes||'')}</textarea>
+ <div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save · mark checked today</button></div></form>`);
+ $('#cf').addEventListener('submit',e=>{e.preventDefault();let cid=id;
+  if(isNew){const n=$('#cn').value.trim();if(!n)return;cid='c-'+uid();S.extra.push({id:cid,name:n,area:''})}
+  const num=v=>v===''?null:+v;const url=$('#cu').value.trim();
+  S.prices[cid]={wd:num($('#cwd').value),we:num($('#cwe').value),tw:num($('#ctw').value),src:'GolfNow',checked:today()};
+  S.courses[cid]={...(S.courses[cid]||{}),want:$('#cwant').checked,notes:$('#cnotes').value.trim(),url:/^https:\/\//.test(url)?url:''};
+  close();render();save()})}
+
+function renameForm(id,i){const r=S.plans.find(x=>x.id===id);if(!r)return;
+ open(`<h3>Who's playing?</h3><form id="rnf"><label for="rn">Name</label><input id="rn" list="rnl" autocomplete="off">
+ <datalist id="rnl">${S.friends.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+ <div class="foot"><button type="button" class="btn ghost" data-act="close">Cancel</button><button class="btn">Save</button></div></form>`);
+ $('#rnf').addEventListener('submit',e=>{e.preventDefault();const n=$('#rn').value.trim();if(!n)return;r.who[i]=n;
+  if(n!=='Me'&&n!=='TBD'&&!S.friends.includes(n))S.friends.push(n);close();render();save()})}
+function toast(t,undo){$('#toast-t').textContent=t;$('#toast-undo').style.display=undo?'':'none';$('#toast').style.display='flex';
+ clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').style.display='none'},5000)}
+$('#toast-undo').addEventListener('click',()=>{if(lastDeleted){S[lastDeleted.list].push(lastDeleted.item);lastDeleted=null;render();save()}$('#toast').style.display='none'});
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(STATIC&&!RO_OK.has(a)){e.preventDefault();return}
+ if(a==='close')close();else if(a==='log'){logForm(b.dataset.m,b.dataset.p)}
+ else if(a==='detail')location.hash='#m-'+b.dataset.m;else if(a==='editmem')editMem(b.dataset.m);
+ else if(a==='course')courseForm(b.dataset.c);else if(a==='addcourse')courseForm(null);
+ else if(a==='fav'){const c=b.dataset.c;S.courses[c]={...(S.courses[c]||{}),fav:!(S.courses[c]||{}).fav};render();save()}
+ else if(a==='plan')logForm(null,null,null,true);else if(a==='editplan')logForm(null,null,b.dataset.id);
+ else if(a==='played'){const i=S.plans.findIndex(r=>r.id===b.dataset.id);if(i>-1){const r=S.plans.splice(i,1)[0];S.done[r.id]=JSON.parse(JSON.stringify(r));
+  let date=r.date,day=r.day;if(!date||date>today()){date=today();day=day==='tw'?'tw':dayFor(date,r.course,false)}
+  r.who.forEach(n=>S.rows.push({id:uid(),m:r.m,perk:r.perk,course:r.course,date,day,who:n,value:valOf(r),paid:cost(r,n),time:r.time,note:r.note,planId:r.id}));
+  render();save();toast('Moved to History',null)}}
+ else if(a==='undo'){const r=S.rows.find(x=>x.id===b.dataset.id);
+  if(r&&r.planId&&S.done[r.planId]){S.plans.push(S.done[r.planId]);delete S.done[r.planId];S.rows=S.rows.filter(x=>x.planId!==r.planId);render();save();toast('Back in Planned rounds',null)}
+  else if(r){S.rows=S.rows.filter(x=>x.id!==r.id);lastDeleted={list:'rows',item:r};render();save();toast('Removed',1)}}
+ else if(a==='rename')renameForm(b.dataset.id,+b.dataset.i);
+ else if(a==='checkprice')autoPrice(b.dataset.id);
+ else if(a==='arccossync')arccosSync(b);
+ else if(a==='mapfit')fitMap(true);else if(a==='mapworld')worldMap();else if(a==='mapzoom')zoomTo(b.dataset.id);
+ else if(a==='bagn'){bagN=b.dataset.n;try{localStorage.setItem('bagN',bagN)}catch(e){}loadBag(false)}
+ else if(a==='bagrefresh')loadBag(true);else if(a==='clubname')clubForm(b.dataset.id);
+ else if(a==='topadd')topAdd();else if(a==='topnote')topNote(+b.dataset.i);
+ else if(a==='topup'||a==='topdown'){const i=+b.dataset.i,j=a==='topup'?i-1:i+1,T=S.top||[];if(T[i]&&T[j]){[T[i],T[j]]=[T[j],T[i]];render();save()}}
+ else if(a==='topdel'){const i=+b.dataset.i;if((S.top||[])[i]){S.top.splice(i,1);render();save()}}
+ else if(a==='planm')logForm(b.dataset.m,null,null,true);
+ else if(a==='pcheck')priceCheck();
+ else if(a==='pdel'){const i=(S.priceLog||[]).findIndex(x=>x.id===b.dataset.id);if(i>-1){lastDeleted={list:'priceLog',item:S.priceLog.splice(i,1)[0]};render();save();toast('Deleted',1)}}
+ else if(a==='redeem'){e.preventDefault();logForm(b.dataset.m,b.dataset.p)}
+ else if(a==='ben'){const m=b.dataset.m;S.benefits[m]=S.benefits[m]||{};S.benefits[m][b.dataset.k]=b.checked;render();save()}
+ else if(a==='del'||a==='delplan'){const list=a==='del'?'rows':'plans';const i=S[list].findIndex(r=>r.id===b.dataset.id);if(i>-1){lastDeleted={list,item:S[list].splice(i,1)[0]};render();save();toast('Deleted',1)}}});
+
+$('#arccos').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text();
+ const lines=txt.split(/\r?\n/).filter(Boolean);if(lines.length<2){$('#arccos-msg').textContent='That file looks empty.';return}
+ const split=l=>{const o=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===','&&!q){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o.map(s=>s.trim())};
+ const head=split(lines[0]).map(h=>h.toLowerCase());const ci=head.findIndex(h=>h.includes('course')),di=head.findIndex(h=>h.includes('date')||h.includes('start'));
+ if(ci<0){$('#arccos-msg').textContent='Couldn’t find a course column. Send the file to Claude to map it.';return}
+ let n=0;lines.slice(1).forEach(l=>{const c=split(l),name=c[ci];if(!name)return;const date=(c[di]||'').slice(0,10);
+  let co=allCourses().find(x=>x.name.toLowerCase()===name.toLowerCase()||name.toLowerCase().includes(x.name.toLowerCase().split(' (')[0]));
+  if(!co){co={id:'c-'+uid(),name,area:''};S.extra.push(co)}
+  if(!S.arccos.some(a=>a.course===co.id&&a.date===date)){S.arccos.push({course:co.id,date});n++}});
+ $('#arccos-msg').textContent='Added '+n+' rounds from Arccos.';render();save()});
+
+function route(){const v=(location.hash||'#home').slice(1);const isM=/^m-/.test(v)&&MEM.some(x=>'m-'+x.id===v);curMem=isM?v.slice(2):null;
+ const ok=isM?'mem':['home','history','courses','reminders','scoreboard','bag','top','prices'].includes(v)?v:'home';if(isM){renderMem();window.scrollTo(0,0)}
+ setTimeout(()=>{if(ok==='history')renderMap();if(ok==='bag')loadBag(false)},0);
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));
+ document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+window.addEventListener('hashchange',route);
+
+if(!STATIC){try{const c=localStorage.getItem('golfhub');if(c)S=merge(JSON.parse(c))}catch(e){}}
+route();render();
+if(STATIC){status('Loading…');fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{S=merge(d.data||d);mode='static';render();status(d.updated?'Updated '+fmtDate(String(d.updated).slice(0,10)):'')}).catch(()=>status('Couldn’t load the latest data'))}
+
+(async()=>{let timer;
+ if(STATIC)return;
+ try{if(!window.claude||!claude.use)throw 0;
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)throw 0;
+  const id=await user.id();if(!id)throw 0;
+  const own=await user.isOwner().catch(()=>false),priv=db.doc('data/users/'+id+'/hub');
+  ref=own?db.doc('owner/hub'):priv;let first=true;
+  timer=setTimeout(()=>status('Can’t reach your saved data yet'),10000);
+  ref.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);
+   if(s.exists){if(!s.metadata.hasPendingWrites){const d=s.data();if(d&&d.data)S=merge(JSON.parse(JSON.stringify(d.data)));render()}mode='cloud';status('Saved')}
+   else if(!s.metadata.fromCache&&first){mode='cloud';status('Ready');
+    (own?priv.get().catch(()=>null):Promise.resolve(null)).then(o=>{const d=o&&o.exists&&o.data();if(d&&d.data){S=merge(JSON.parse(JSON.stringify(d.data)));render();ref.set({v:1,data:JSON.parse(JSON.stringify(S))}).then(()=>status('Saved')).catch(()=>{})}else if(S.rows.length||Object.keys(S.prices).length)save()})}
+   if(!s.metadata.fromCache)first=false},
+   err=>{clearTimeout(timer);mode='local';status('Saved on this device only')});
+ }catch(e){clearTimeout(timer);mode='local';status('Saved on this device only')}})();
+}
+</script>
+</body>
+</html>
