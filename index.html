@@ -53,6 +53,7 @@ main{padding:0 max(4vw,16px) 40px;margin-top:-44px}
 .tile .num{font-size:clamp(28px,7vw,44px);font-weight:800;line-height:1.1;white-space:nowrap}
 .tile .sub{font-size:13px;color:var(--mute);margin-top:2px}
 .tile.red .num{color:var(--green)}
+.tile .num .pln{font-size:.42em;font-weight:600;color:var(--mute)}
 .bar{height:8px;border-radius:99px;background:var(--green2);margin-top:12px;overflow:hidden}
 .bar{display:flex}
 .bar i{display:block;height:100%;background:var(--green);transition:width .4s}
@@ -347,7 +348,15 @@ function connErr(e,srv){const c=e&&e.code;
 function matchCourse(name,addNew){const raw=String(name||''),n=raw.toLowerCase().replace(/\b(gc|golf course|golf club|golf links)\b/g,' ').replace(/\s+/g,' ').trim();
  let co=allCourses().find(x=>x.name.toLowerCase()===raw.toLowerCase()||n.includes(x.name.toLowerCase().split(' (')[0]));
  if(!co&&addNew){co={id:'c-'+uid(),name:raw,area:''};S.extra.push(co)}return co}
-async function arccosSync(btn){const msg=(btn.closest('.card')&&btn.closest('.card').querySelector('.syncmsg,#arccos-msg'))||$('#arccos-msg');msg.textContent='Syncing from Arccos…';btn.disabled=true;
+function markPlayed(id){const i=S.plans.findIndex(r=>r.id===id);if(i<0)return false;const r=S.plans.splice(i,1)[0];S.done[r.id]=JSON.parse(JSON.stringify(r));
+ let date=r.date,day=r.day;if(!date||date>today()){date=today();day=day==='tw'?'tw':dayFor(date,r.course,false)}
+ r.who.forEach(n=>S.rows.push({id:uid(),m:r.m,perk:r.perk,course:r.course,date,day,who:n,value:valOf(r),paid:cost(r,n),time:r.time,note:r.note,planId:r.id}));return true}
+// A planned round counts as played once Arccos has a round at the same course on the same date (today or earlier).
+function autoPlayed(){const t=today();const ids=S.plans.filter(p=>p.date&&p.date<=t&&(S.arccos||[]).some(a=>a.course===p.course&&a.date===p.date)).map(p=>p.id);ids.forEach(markPlayed);return ids.length}
+let autoSyncDone=false;
+function autoSync(){if(autoSyncDone)return;autoSyncDone=true;if(autoPlayed()){render();save();toast('Marked planned rounds played from Arccos',null)}
+ if(!S.arccosSynced||Date.now()-Date.parse(S.arccosSynced)>3*3600e3)arccosSync(null)}
+async function arccosSync(btn){btn=btn||{disabled:false,closest:()=>null};const msg=(btn.closest('.card')&&btn.closest('.card').querySelector('.syncmsg,#arccos-msg'))||$('#arccos-msg');msg.textContent='Syncing from Arccos…';btn.disabled=true;
  try{const mcp=await getMcp();if(!mcp){msg.textContent='Arccos sync isn\'t available in this view.';return}
   const res=await mcp.callTool('Arccos','list_arccos_rounds',{limit:200},{cache:false});
   const rs=(((res&&res.payload)||{}).rounds)||[];let n=0;
@@ -355,7 +364,7 @@ async function arccosSync(btn){const msg=(btn.closest('.card')&&btn.closest('.ca
    if(!S.arccos.some(a=>a.course===co.id&&a.date===String(r.date))){S.arccos.push({course:co.id,date:String(r.date),time:String(r.teeTime||''),score:+r.score||null,holes:+r.holes||null});n++}}
   try{const cr=await mcp.callTool('Arccos','arccos_courses',{},{cache:false});const cs=(((cr&&cr.payload)||{}).courses)||[];
    S.arcCourses=cs.filter(c=>c&&c.courseId).map(c=>({id:c.courseId,name:String(c.name||''),city:c.city?String(c.city):'',state:c.state?String(c.state):'',country:c.country?String(c.country):'',lat:c.lat==null?null:+c.lat,lng:c.lng==null?null:+c.lng,rounds:+c.roundsPlayed||0,holes:+c.holes||null,par:c.par!=null?String(c.par):''}));mapState=null}catch(e){}
-  S.arccosSynced=new Date().toISOString();msg.textContent='Synced '+rs.length+' rounds and '+S.arcCourses.length+' courses ('+n+' new rounds).';render();save()
+  S.arccosSynced=new Date().toISOString();const ap=autoPlayed();msg.textContent='Synced '+rs.length+' rounds and '+S.arcCourses.length+' courses ('+n+' new rounds)'+(ap?' · marked '+ap+' planned round'+(ap>1?'s':'')+' as played':'')+'.';render();save();if(ap)toast('Marked '+ap+' planned round'+(ap>1?'s':'')+' played from Arccos',null)
  }catch(e){msg.textContent=connErr(e,'Arccos')}finally{btn.disabled=false}}
 async function autoPrice(id){const r=S.plans.find(x=>x.id===id);if(!r||!PRICEABLE[r.course]||!r.date||!r.time)return;
  r.priceStatus='checking';render();
@@ -409,19 +418,22 @@ function renderHome(){
  const mine=S.rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0);
  $('#t-spent').textContent=money(paidM.reduce((a,m)=>a+memCost(m.id),0));
  $('#t-spent-sub').textContent=paidM.map(m=>m.name+' '+money(memCost(m.id))).join(' · ')+(planM.length?(paidM.length?' · ':'')+'planned: '+planM.map(m=>m.name+' '+money(memCost(m.id))).join(', '):'');
- $('#t-red').textContent=money(red);
+ $('#t-red').innerHTML=money(red)+(pv?' <span class="pln">('+money(pv)+' planned)</span>':'');
  const pm=S.plans.reduce((a,r)=>a+planMine(r),0),gap=spent-mine-pm;
  $('#t-red-sub').textContent='Your benefit '+money(mine)+(pm?' (+'+money(pm)+' planned)':'')+' · '+(gap<=0&&spent?(pm?'would be ':'')+money(-gap)+' ahead':money(gap)+' to break even'+(pm?' after plans':''));
  const w1=Math.min(100,spent?mine/spent*100:0);
  $('#t-bar').style.width=w1+'%';$('#t-bar2').style.width=Math.min(100-w1,spent?pm/spent*100:0)+'%';
  $('#m-body').innerHTML=MEM.map(m=>{const x=S.memberships[m.id];const rs=S.rows.filter(z=>z.m===m.id),rm=rs.filter(z=>z.who==='Me').reduce((a,z)=>a+saved(z),0),rf=rs.reduce((a,z)=>a+saved(z),0)-rm;
   const plan=m.id==='sv'?x.tier:x.plan;
+  const mp=S.plans.filter(z=>z.m===m.id),pMe=mp.reduce((a,z)=>a+planMine(z),0),pFr=mp.reduce((a,z)=>a+planBen(z),0)-pMe;
+  const pl=v=>v?` <span class="msub">(${money(v)} planned)</span>`:'';
   return `<tr><td><div class="mcell"><span class="badge">${m.img?`<img src="${m.img}" alt="">`:SHIELD}</span><div><a class="mname mlink" href="#m-${m.id}">${esc(m.name)} ›</a><div class="msub">${esc(m.sub)}${isBought(m.id)?'':' <span class="pill warn">Not bought yet</span>'}</div></div></div></td>
   <td><button class="linkbtn plan" data-act="editmem" data-m="${m.id}">${esc(plan)} · <span class="money">${money(x.cost)}</span></button></td>
-  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rm)}</button></td>
-  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rf)} ›</button></td></tr>`}).join('');
+  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rm)}${pl(pMe)}</button></td>
+  <td class="r"><button class="linkbtn money" data-act="detail" data-m="${m.id}">${money(rf)}${pl(pFr)} ›</button></td></tr>`}).join('');
+ const tMe=S.plans.reduce((a,z)=>a+planMine(z),0),tFr=S.plans.reduce((a,z)=>a+planBen(z),0)-tMe,tp=v=>v?` <span class="msub">(${money(v)} planned)</span>`:'';
  const by={};S.rows.filter(r=>r.who!=='Me').forEach(r=>by[r.who]=(by[r.who]||0)+saved(r));
- $('#m-foot').innerHTML=`<tr><td>Total</td><td></td><td class="r money">${money(mine)}</td><td class="r money">${money(red-mine)}</td></tr>`;
+ $('#m-foot').innerHTML=`<tr><td>Total</td><td></td><td class="r money">${money(mine)}${tp(tMe)}</td><td class="r money">${money(red-mine)}${tp(tFr)}</td></tr>`;
  $('#m-split').innerHTML=Object.entries(by).map(([n,v])=>`<span>${esc(n)} <b class="money">${money(v)}</b></span>`).join('');
 }
 function rowLi(r,del){const p=perksFor(r.m).find(x=>x.k===r.perk);const mn=MEM.find(m=>m.id===r.m);
@@ -442,12 +454,12 @@ function priceBlock(r){const v=valOf(r),me=r.who.includes('Me'),g=r.who.filter(w
  return (me?`<div class="money">You ${money(rp)} (${money(v-rp)} benefit)</div>`:'')+(g?`<div class="msub money">Guests ${money(gp)} (${money(v-gp)} benefit)${g>1?' × '+g:''}</div>`:'')+(n>1?`<div class="msub money">Total ${money(planBen(r))} benefit</div>`:'')}
 function renderPlans(){const key=r=>r.m+'|'+r.perk+'|'+r.course,first={};
  S.plans.forEach(r=>{const k=key(r),d=r.date||'9';if(!(k in first)||d<first[k])first[k]=d});
- const ps=[...S.plans].sort((a,b)=>first[key(a)].localeCompare(first[key(b)])||key(a).localeCompare(key(b))||(a.date||'9').localeCompare(b.date||'9'));
+ const ps=[...S.plans].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99:99').localeCompare(b.time||'99:99')||key(a).localeCompare(key(b)));
  $('#p-list').innerHTML=ps.length?ps.map(planLi).join(''):'<li class="empty">No rounds planned. Tap “Plan a round” to add one.</li>';
  const pv=ps.reduce((a,r)=>a+planBen(r),0),red=S.rows.reduce((a,r)=>a+saved(r),0);
  const myRed=S.rows.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0),myPl=ps.reduce((a,r)=>a+planMine(r),0);
  $('#p-split').innerHTML=ps.length?`<span>Your planned benefit <b class="money">${money(myPl)}</b></span><span>Redeemed for Dan if all happen <b class="money">${money(myRed+myPl)}</b></span>`:''}
-function renderScore(){const t={};const add=(n,k,v)=>{if(n==='TBD')return;t[n]=t[n]||{r:0,red:0,pl:0,pr:0};t[n][k]+=v};
+function renderScore(){const t={};const add=(n,k,v)=>{if(n==='TBD')n='Guest';t[n]=t[n]||{r:0,red:0,pl:0,pr:0};t[n][k]+=v};
  S.rows.forEach(r=>{add(r.who,'r',1);add(r.who,'red',saved(r))});
  S.plans.forEach(p=>p.who.forEach(n=>{add(n,'pr',1);add(n,'pl',valOf(p)-cost(p,n))}));
  const es=Object.entries(t).sort((a,b)=>(a[0]==='Me')-(b[0]==='Me')||(b[1].red+b[1].pl)-(a[1].red+a[1].pl));
@@ -477,7 +489,18 @@ function renderMem(){if(!curMem)return;const m=curMem,mn=MEM.find(x=>x.id===m),x
  ${renewalCard(m)}
  <div class="card"><h2>Perks to redeem</h2><ul class="list">${perkHtml||'<li class="empty">No count-based perks on this plan.</li>'}</ul></div>
  <div class="card"><h2>Ongoing benefits</h2><ul class="list">${benHtml||'<li class="empty">None listed.</li>'}</ul></div>
+ ${roundsCard(m,rows,pls,red,me,pv,pm)}
  ${MEMNOTE[m]?`<p class="sub3" style="padding:12px 4px">${esc(MEMNOTE[m])}</p>`:''}`}
+function roundsCard(m,rows,pls,red,me,pv,pm){const nm=w=>w==='Me'?'You':w==='TBD'?'Guest':w;
+ const grp={};rows.forEach(r=>{const k=(r.planId||'')+'|'+r.date+'|'+r.course+'|'+r.perk+'|'+(r.time||'');(grp[k]=grp[k]||[]).push(r)});
+ const items=[...Object.values(grp).map(g=>({d:g[0].date||'',t:g[0].time||'',c:g[0].course,p:g[0].perk,st:'Played',who:g.map(r=>r.who),me:g.filter(r=>r.who==='Me').reduce((a,r)=>a+saved(r),0),fr:g.filter(r=>r.who!=='Me').reduce((a,r)=>a+saved(r),0)})),
+  ...pls.map(r=>({d:r.date||'',t:r.time||'',c:r.course,p:r.perk,st:'Planned',who:r.who,me:planMine(r),fr:planBen(r)-planMine(r)}))]
+  .sort((a,b)=>(a.d||'9999').localeCompare(b.d||'9999')||(a.t||'99:99').localeCompare(b.t||'99:99'));
+ const body=items.map(x=>{const pk=perksFor(m).find(z=>z.k===x.p);
+  return `<tr><td class="money">${esc(x.d?fmtDate(x.d):'No date')}${x.t?`<div class="msub">${esc(fmtTime(x.t))}</div>`:''}</td><td><div class="mname">${esc(pk?pk.name:'Round')}${x.c&&(!pk||pk.course||!pk.fixed)?' · '+esc(course(x.c).name):''}</div><div class="msub"><span class="pill ${x.st==='Played'?'':'warn'}">${x.st}</span> ${esc(x.who.map(nm).join(', '))}</div></td><td class="r money">${money(x.me)}</td><td class="r money">${money(x.fr)}</td></tr>`}).join('');
+ return `<div class="card"><h2>Rounds and benefit</h2><div class="tscroll"><table><thead><tr><th>Date</th><th>Round</th><th class="r">You</th><th class="r">Friends</th></tr></thead><tbody>${body||'<tr><td colspan="4" class="empty">No rounds played or planned on this membership yet.</td></tr>'}</tbody>
+ <tfoot><tr><td colspan="2">Redeemed</td><td class="r money">${money(me)}</td><td class="r money">${money(red-me)}</td></tr><tr><td colspan="2" style="border-top:0">Planned</td><td class="r money" style="border-top:0">${money(pm)}</td><td class="r money" style="border-top:0">${money(pv-pm)}</td></tr></tfoot></table></div>
+ <p class="sub3" style="padding:10px 18px 16px">Benefit is the public price at that tee time minus what each player pays.</p></div>`}
 let mapState=null,rzT=null;
 let bagN=(()=>{try{return localStorage.getItem('bagN')||'all'}catch(e){return 'all'}})();
 const placeOf=c=>[c.city,c.state,c.country&&c.country!=='US'?c.country:''].filter(Boolean).join(', ');
@@ -852,10 +875,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='course')courseForm(b.dataset.c);else if(a==='addcourse')courseForm(null);
  else if(a==='fav'){const c=b.dataset.c;S.courses[c]={...(S.courses[c]||{}),fav:!(S.courses[c]||{}).fav};render();save()}
  else if(a==='plan')logForm(null,null,null,true);else if(a==='editplan')logForm(null,null,b.dataset.id);
- else if(a==='played'){const i=S.plans.findIndex(r=>r.id===b.dataset.id);if(i>-1){const r=S.plans.splice(i,1)[0];S.done[r.id]=JSON.parse(JSON.stringify(r));
-  let date=r.date,day=r.day;if(!date||date>today()){date=today();day=day==='tw'?'tw':dayFor(date,r.course,false)}
-  r.who.forEach(n=>S.rows.push({id:uid(),m:r.m,perk:r.perk,course:r.course,date,day,who:n,value:valOf(r),paid:cost(r,n),time:r.time,note:r.note,planId:r.id}));
-  render();save();toast('Moved to History',null)}}
+ else if(a==='played'){if(markPlayed(b.dataset.id)){render();save();toast('Moved to History',null)}}
  else if(a==='undo'){const r=S.rows.find(x=>x.id===b.dataset.id);
   if(r&&r.planId&&S.done[r.planId]){S.plans.push(S.done[r.planId]);delete S.done[r.planId];S.rows=S.rows.filter(x=>x.planId!==r.planId);render();save();toast('Back in Planned rounds',null)}
   else if(r){S.rows=S.rows.filter(x=>x.id!==r.id);lastDeleted={list:'rows',item:r};render();save();toast('Removed',1)}}
@@ -906,7 +926,7 @@ if(STATIC){status('Loading…');fetch('data.json',{cache:'no-store'}).then(r=>r.
   ref=own?db.doc('owner/hub'):priv;let first=true;
   timer=setTimeout(()=>status('Can’t reach your saved data yet'),10000);
   ref.onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);
-   if(s.exists){if(!s.metadata.hasPendingWrites){const d=s.data();if(d&&d.data)S=merge(JSON.parse(JSON.stringify(d.data)));render()}mode='cloud';status('Saved')}
+   if(s.exists){if(!s.metadata.hasPendingWrites){const d=s.data();if(d&&d.data)S=merge(JSON.parse(JSON.stringify(d.data)));render()}mode='cloud';status('Saved');if(own&&!s.metadata.fromCache)autoSync()}
    else if(!s.metadata.fromCache&&first){mode='cloud';status('Ready');
     (own?priv.get().catch(()=>null):Promise.resolve(null)).then(o=>{const d=o&&o.exists&&o.data();if(d&&d.data){S=merge(JSON.parse(JSON.stringify(d.data)));render();ref.set({v:1,data:JSON.parse(JSON.stringify(S))}).then(()=>status('Saved')).catch(()=>{})}else if(S.rows.length||Object.keys(S.prices).length)save()})}
    if(!s.metadata.fromCache)first=false},
